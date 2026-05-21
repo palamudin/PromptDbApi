@@ -1,0 +1,5 @@
+shipment_id,order_id,customer_id,ship_date,carrier,tracking_number,delivery_status
+SHP-9001,ORD-5001,CUST-1001,2025-03-05,DHL,DHL-111-9001,delivered
+SHP-9002,ORD-5003,CUST-1001,2025-03-18,FedEx,FDX-222-9002,delivered
+SHP-9003,ORD-5005,CUST-1004,2025-04-15,UPS,UPS-333-9003,in_transit
+SHP-9004,ORD-5004,CUST-1003,,DHL,DHL-444-9004,pending

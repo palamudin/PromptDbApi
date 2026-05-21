@@ -267,6 +267,10 @@ textarea {
   gap: 8px;
 }
 
+.dataset-actions {
+  max-width: min(100%, 520px);
+}
+
 .panel-heading h1 {
   margin: 0;
   font-size: 20px;
@@ -373,6 +377,35 @@ textarea {
   border-radius: 6px;
   font-size: 13px;
   font-weight: 700;
+}
+
+.compact-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 0 13px;
+  color: #fff;
+  background: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 760;
+  line-height: 1;
+  transition: border-color 160ms ease, background 160ms ease, opacity 160ms ease;
+}
+
+.compact-upload:hover,
+.compact-upload:focus-within {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.compact-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 
 .btn-primary {

@@ -1,0 +1,5 @@
+customer_id,customer_name,email,segment,region,created_at
+CUST-1001,Acme Logistics,ops@acme.example,enterprise,north,2025-01-04
+CUST-1002,Beta Retail,buyer@beta.example,mid-market,west,2025-01-10
+CUST-1003,Core Medical,admin@core.example,enterprise,south,2025-02-02
+CUST-1004,Delta Foods,orders@delta.example,small-business,east,2025-02-18

@@ -1,0 +1,5 @@
+ticket_id,customer_id,opened_at,priority,issue_type,status
+TCK-3001,CUST-1001,2025-03-07,high,late_delivery,closed
+TCK-3002,CUST-1003,2025-04-03,medium,billing_review,open
+TCK-3003,CUST-1002,2025-04-06,low,address_change,closed
+TCK-3004,CUST-1001,2025-04-16,medium,damaged_package,open

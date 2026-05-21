@@ -1,0 +1,6 @@
+order_id,customer_id,order_date,total_amount,currency,status
+ORD-5001,CUST-1001,2025-03-02,42100,USD,shipped
+ORD-5002,CUST-1002,2025-03-04,9400,USD,processing
+ORD-5003,CUST-1001,2025-03-15,13850,USD,shipped
+ORD-5004,CUST-1003,2025-04-01,28750,USD,hold
+ORD-5005,CUST-1004,2025-04-12,3250,USD,shipped

@@ -28,4 +28,39 @@ public sealed class StaticFrontendTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Contains("PromptDbApi", body);
         Assert.Contains("""<div id="root"></div>""", body);
     }
+
+    [Fact]
+    public void SidebarUsesDatasetsAsMergedUploadAndSchemaView()
+    {
+        var sidebarSource = File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory,
+            "..",
+            "..",
+            "..",
+            "..",
+            "..",
+            "src",
+            "PromptDbApi",
+            "ClientApp",
+            "src",
+            "components",
+            "Sidebar.tsx"));
+        var appSource = File.ReadAllText(Path.Combine(
+            AppContext.BaseDirectory,
+            "..",
+            "..",
+            "..",
+            "..",
+            "..",
+            "src",
+            "PromptDbApi",
+            "ClientApp",
+            "src",
+            "App.tsx"));
+
+        Assert.Contains("label: 'Datasets'", sidebarSource);
+        Assert.DoesNotContain("label: 'Upload'", sidebarSource);
+        Assert.DoesNotContain("label: 'Schema'", sidebarSource);
+        Assert.DoesNotContain("UploadPanel", appSource);
+    }
 }

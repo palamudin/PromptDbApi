@@ -1,6 +1,6 @@
-import { ActivityIcon, AskIcon, CollapseIcon, DatasetIcon, IntegrationIcon, UploadIcon } from './Icons';
+import { ActivityIcon, AskIcon, CollapseIcon, DatasetIcon, IntegrationIcon } from './Icons';
 
-export type ActiveView = 'upload' | 'dataset' | 'ask' | 'integrations' | 'activity';
+export type ActiveView = 'dataset' | 'ask' | 'integrations' | 'activity';
 
 interface SidebarProps {
   activeView: ActiveView;
@@ -10,8 +10,7 @@ interface SidebarProps {
 }
 
 const items = [
-  { id: 'upload' as const, label: 'Upload', icon: UploadIcon },
-  { id: 'dataset' as const, label: 'Schema', icon: DatasetIcon },
+  { id: 'dataset' as const, label: 'Datasets', icon: DatasetIcon },
   { id: 'ask' as const, label: 'Ask', icon: AskIcon },
   { id: 'integrations' as const, label: 'Integrations', icon: IntegrationIcon },
   { id: 'activity' as const, label: 'Activity', icon: ActivityIcon },

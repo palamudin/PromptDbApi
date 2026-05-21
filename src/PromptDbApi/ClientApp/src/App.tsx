@@ -29,10 +29,9 @@ import { DatasetPanel } from './components/DatasetPanel';
 import { Header } from './components/Header';
 import { IntegrationsPanel } from './components/IntegrationsPanel';
 import { Sidebar, type ActiveView } from './components/Sidebar';
-import { UploadPanel } from './components/UploadPanel';
 
 export function App() {
-  const [activeView, setActiveView] = useState<ActiveView>('upload');
+  const [activeView, setActiveView] = useState<ActiveView>('dataset');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [preview, setPreview] = useState<PreviewRowsResponse | null>(null);
@@ -61,7 +60,9 @@ export function App() {
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
     const view = searchParams.get('view');
-    if (view === 'upload' || view === 'dataset' || view === 'ask' || view === 'integrations' || view === 'activity') {
+    if (view === 'upload') {
+      setActiveView('dataset');
+    } else if (view === 'dataset' || view === 'ask' || view === 'integrations' || view === 'activity') {
       setActiveView(view);
     }
 
@@ -313,11 +314,14 @@ export function App() {
           onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
         />
         <main className="workspace">
-          <div hidden={activeView !== 'upload'}>
-            <UploadPanel isUploading={isUploading} onUpload={handleUpload} />
-          </div>
           <div hidden={activeView !== 'dataset'}>
-            <DatasetPanel dataset={dataset} preview={preview} onRefreshPreview={refreshPreview} />
+            <DatasetPanel
+              dataset={dataset}
+              preview={preview}
+              isUploading={isUploading}
+              onUpload={handleUpload}
+              onRefreshPreview={refreshPreview}
+            />
           </div>
           <div hidden={activeView !== 'ask'}>
             <AskPanel dataset={dataset} isAsking={isAsking} response={askResponse} onAsk={handleAsk} />
