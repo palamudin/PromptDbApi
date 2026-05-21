@@ -19,6 +19,7 @@ import type {
   CodexIntegrationStatus,
   CodexLoginStartResponse,
   Dataset,
+  DatasetWorkspaceItem,
   OpenAiIntegrationStatus,
   PreviewRowsResponse,
 } from './types';
@@ -33,8 +34,8 @@ import { Sidebar, type ActiveView } from './components/Sidebar';
 export function App() {
   const [activeView, setActiveView] = useState<ActiveView>('dataset');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [dataset, setDataset] = useState<Dataset | null>(null);
-  const [preview, setPreview] = useState<PreviewRowsResponse | null>(null);
+  const [workspaceDatasets, setWorkspaceDatasets] = useState<DatasetWorkspaceItem[]>([]);
+  const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
   const [askResponse, setAskResponse] = useState<AskResponse | null>(null);
   const [codexStatus, setCodexStatus] = useState<CodexIntegrationStatus | null>(null);
   const [codexLogin, setCodexLogin] = useState<CodexLoginStartResponse | null>(null);
@@ -48,14 +49,24 @@ export function App() {
   const [isConnectingCodex, setIsConnectingCodex] = useState(false);
   const [alert, setAlert] = useState<{ kind: AlertKind; title: string; message: string } | null>(null);
 
+  const selectedItem = useMemo(
+    () => workspaceDatasets.find((item) => item.dataset.id === selectedDatasetId) ?? workspaceDatasets[0] ?? null,
+    [workspaceDatasets, selectedDatasetId],
+  );
+  const dataset = selectedItem?.dataset ?? null;
+  const preview = selectedItem?.preview ?? null;
   const selectedTable = dataset?.tables[0] ?? null;
   const workspaceTitle = useMemo(() => {
-    if (!dataset) {
+    if (!dataset && workspaceDatasets.length === 0) {
       return 'No dataset selected';
     }
 
-    return `${dataset.name} · ${dataset.tables.length} table${dataset.tables.length === 1 ? '' : 's'}`;
-  }, [dataset]);
+    if (!dataset) {
+      return `${workspaceDatasets.length} datasets staged`;
+    }
+
+    return `${dataset.name} · ${workspaceDatasets.length} dataset${workspaceDatasets.length === 1 ? '' : 's'}`;
+  }, [dataset, workspaceDatasets.length]);
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -85,18 +96,23 @@ export function App() {
       addActivity('upload', `Import started for ${file.name}.`);
       const upload = await uploadDataset(file, datasetName);
       const loadedDataset = await getDataset(upload.datasetId);
-      setDataset(loadedDataset);
       setActiveView('dataset');
       replaceWorkspaceUrl(loadedDataset.id, 'dataset');
       setAskResponse(null);
       addActivity('upload', `Imported ${loadedDataset.name}.`);
 
       const table = loadedDataset.tables[0];
+      let rows: PreviewRowsResponse | null = null;
       if (table) {
-        const rows = await getPreviewRows(loadedDataset.id, table.id, 50);
-        setPreview(rows);
+        rows = await getPreviewRows(loadedDataset.id, table.id, 50);
         addActivity('schema', `Loaded ${rows.rows.length} preview row(s).`);
       }
+
+      setWorkspaceDatasets((items) => addOrReplaceWorkspaceItem(
+        items,
+        buildWorkspaceItem(loadedDataset, rows, items.length),
+      ));
+      setSelectedDatasetId(loadedDataset.id);
     } catch (exception) {
       handleError(exception, 'Upload failed.');
     } finally {
@@ -107,7 +123,6 @@ export function App() {
   async function loadDatasetById(datasetId: string, activityMessage: string, preserveView = false) {
     try {
       const loadedDataset = await getDataset(datasetId);
-      setDataset(loadedDataset);
       if (!preserveView) {
         setActiveView('dataset');
         replaceWorkspaceUrl(loadedDataset.id, 'dataset');
@@ -115,11 +130,17 @@ export function App() {
       addActivity('schema', activityMessage);
 
       const table = loadedDataset.tables[0];
+      let rows: PreviewRowsResponse | null = null;
       if (table) {
-        const rows = await getPreviewRows(loadedDataset.id, table.id, 50);
-        setPreview(rows);
+        rows = await getPreviewRows(loadedDataset.id, table.id, 50);
         addActivity('schema', `Loaded ${rows.rows.length} preview row(s).`);
       }
+
+      setWorkspaceDatasets((items) => addOrReplaceWorkspaceItem(
+        items,
+        buildWorkspaceItem(loadedDataset, rows, items.length),
+      ));
+      setSelectedDatasetId(loadedDataset.id);
     } catch (exception) {
       handleError(exception, 'Dataset load failed.');
     }
@@ -132,7 +153,9 @@ export function App() {
 
     try {
       const rows = await getPreviewRows(dataset.id, selectedTable.id, 50);
-      setPreview(rows);
+      setWorkspaceDatasets((items) => items.map((item) => item.dataset.id === dataset.id
+        ? { ...item, preview: rows }
+        : item));
       addActivity('schema', `Refreshed ${rows.rows.length} preview row(s).`);
     } catch (exception) {
       handleError(exception, 'Preview failed.');
@@ -142,6 +165,40 @@ export function App() {
   function handleChangeView(view: ActiveView) {
     setActiveView(view);
     replaceWorkspaceUrl(dataset?.id ?? null, view);
+  }
+
+  function handleSelectDataset(datasetId: string) {
+    setSelectedDatasetId(datasetId);
+    setAskResponse(null);
+    replaceWorkspaceUrl(datasetId, 'dataset');
+  }
+
+  function handleMoveDataset(datasetId: string, direction: 'earlier' | 'later') {
+    setWorkspaceDatasets((items) => {
+      const currentIndex = items.findIndex((item) => item.dataset.id === datasetId);
+      if (currentIndex < 0) {
+        return items;
+      }
+
+      const targetIndex = direction === 'earlier' ? currentIndex - 1 : currentIndex + 1;
+      if (targetIndex < 0 || targetIndex >= items.length) {
+        return items;
+      }
+
+      const nextItems = [...items];
+      [nextItems[currentIndex], nextItems[targetIndex]] = [nextItems[targetIndex], nextItems[currentIndex]];
+      return normalizeWorkspaceSequence(nextItems);
+    });
+  }
+
+  function handleUpdateSnapshot(datasetId: string, patch: Partial<Pick<DatasetWorkspaceItem, 'snapshotLabel' | 'snapshotDate'>>) {
+    setWorkspaceDatasets((items) => items.map((item) => item.dataset.id === datasetId
+      ? { ...item, ...patch }
+      : item));
+  }
+
+  function handleSortDatasetsByDate() {
+    setWorkspaceDatasets((items) => normalizeWorkspaceSequence([...items].sort(compareWorkspaceItemsByDate)));
   }
 
   async function handleAsk(question: string) {
@@ -316,10 +373,14 @@ export function App() {
         <main className="workspace">
           <div hidden={activeView !== 'dataset'}>
             <DatasetPanel
-              dataset={dataset}
-              preview={preview}
+              items={workspaceDatasets}
+              selectedDatasetId={selectedItem?.dataset.id ?? null}
               isUploading={isUploading}
               onUpload={handleUpload}
+              onSelectDataset={handleSelectDataset}
+              onMoveDataset={handleMoveDataset}
+              onUpdateSnapshot={handleUpdateSnapshot}
+              onSortByDate={handleSortDatasetsByDate}
               onRefreshPreview={refreshPreview}
             />
           </div>
@@ -349,7 +410,7 @@ export function App() {
         <aside className="status-rail" aria-label="Current dataset status">
           <div className="rail-section">
             <span className="rail-label">Datasets</span>
-            <strong>{dataset ? '1 active' : '0 active'}</strong>
+            <strong>{workspaceDatasets.length} active</strong>
           </div>
           <div className="rail-section">
             <span className="rail-label">Tables</span>
@@ -379,6 +440,77 @@ function plannerLabel(codexStatus: CodexIntegrationStatus | null, openAiStatus: 
   }
 
   return openAiStatus?.configured ? 'OpenAI' : 'Local';
+}
+
+function buildWorkspaceItem(
+  dataset: Dataset,
+  preview: PreviewRowsResponse | null,
+  currentLength: number,
+): DatasetWorkspaceItem {
+  return {
+    dataset,
+    preview,
+    sequenceIndex: currentLength + 1,
+    snapshotLabel: inferSnapshotLabel(dataset.name, currentLength + 1),
+    snapshotDate: inferSnapshotDate(dataset.name),
+  };
+}
+
+function addOrReplaceWorkspaceItem(
+  items: DatasetWorkspaceItem[],
+  nextItem: DatasetWorkspaceItem,
+): DatasetWorkspaceItem[] {
+  const existingIndex = items.findIndex((item) => item.dataset.id === nextItem.dataset.id);
+  if (existingIndex < 0) {
+    return normalizeWorkspaceSequence([...items, nextItem]);
+  }
+
+  const nextItems = [...items];
+  nextItems[existingIndex] = {
+    ...nextItems[existingIndex],
+    dataset: nextItem.dataset,
+    preview: nextItem.preview,
+  };
+  return normalizeWorkspaceSequence(nextItems);
+}
+
+function normalizeWorkspaceSequence(items: DatasetWorkspaceItem[]): DatasetWorkspaceItem[] {
+  return items.map((item, index) => ({
+    ...item,
+    sequenceIndex: index + 1,
+  }));
+}
+
+function compareWorkspaceItemsByDate(left: DatasetWorkspaceItem, right: DatasetWorkspaceItem) {
+  const leftTime = Date.parse(left.snapshotDate);
+  const rightTime = Date.parse(right.snapshotDate);
+  const leftHasDate = Number.isFinite(leftTime);
+  const rightHasDate = Number.isFinite(rightTime);
+
+  if (leftHasDate && rightHasDate && leftTime !== rightTime) {
+    return leftTime - rightTime;
+  }
+
+  if (leftHasDate !== rightHasDate) {
+    return leftHasDate ? -1 : 1;
+  }
+
+  return left.sequenceIndex - right.sequenceIndex;
+}
+
+function inferSnapshotLabel(datasetName: string, sequenceIndex: number) {
+  const trimmed = datasetName.trim();
+  return trimmed.length > 0 ? trimmed : `Snapshot ${sequenceIndex}`;
+}
+
+function inferSnapshotDate(datasetName: string) {
+  const match = datasetName.match(/(20\d{2})[-_ ]?([01]\d)(?:[-_ ]?([0-3]\d))?/);
+  if (!match) {
+    return '';
+  }
+
+  const [, year, month, day] = match;
+  return `${year}-${month}-${day ?? '01'}`;
 }
 
 function replaceWorkspaceUrl(datasetId: string | null, view: ActiveView) {

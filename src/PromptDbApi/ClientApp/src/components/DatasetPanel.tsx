@@ -1,23 +1,34 @@
 import { useEffect, useRef, type DragEvent as ReactDragEvent } from 'react';
-import type { Dataset, PreviewRowsResponse } from '../types';
+import type { DatasetWorkspaceItem } from '../types';
 import { DataTable } from './DataTable';
 
 interface DatasetPanelProps {
-  dataset: Dataset | null;
-  preview: PreviewRowsResponse | null;
+  items: DatasetWorkspaceItem[];
+  selectedDatasetId: string | null;
   isUploading: boolean;
   onUpload: (file: File, datasetName: string) => void;
+  onSelectDataset: (datasetId: string) => void;
+  onMoveDataset: (datasetId: string, direction: 'earlier' | 'later') => void;
+  onUpdateSnapshot: (datasetId: string, patch: Partial<Pick<DatasetWorkspaceItem, 'snapshotLabel' | 'snapshotDate'>>) => void;
+  onSortByDate: () => void;
   onRefreshPreview: () => void;
 }
 
 export function DatasetPanel({
-  dataset,
-  preview,
+  items,
+  selectedDatasetId,
   isUploading,
   onUpload,
+  onSelectDataset,
+  onMoveDataset,
+  onUpdateSnapshot,
+  onSortByDate,
   onRefreshPreview,
 }: DatasetPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectedItem = items.find((item) => item.dataset.id === selectedDatasetId) ?? items[0] ?? null;
+  const dataset = selectedItem?.dataset ?? null;
+  const preview = selectedItem?.preview ?? null;
   const table = dataset?.tables[0] ?? null;
 
   useEffect(() => {
@@ -69,7 +80,7 @@ export function DatasetPanel({
       <div className="panel-heading">
         <div>
           <h1 id="datasets-title">Datasets</h1>
-          <p>{dataset ? `${dataset.name} · ${dataset.status}` : 'Upload a dataset to inspect columns and rows.'}</p>
+          <p>{dataset ? `${items.length} dataset${items.length === 1 ? '' : 's'} staged · ${dataset.name}` : 'Upload datasets to order snapshots and inspect columns.'}</p>
         </div>
         <div className="panel-heading-actions dataset-actions">
           <label
@@ -88,6 +99,14 @@ export function DatasetPanel({
           <button
             type="button"
             className="btn btn-outline-secondary action-button"
+            disabled={items.length < 2}
+            onClick={onSortByDate}
+          >
+            Sort by date
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary action-button"
             disabled={!dataset}
             onClick={onRefreshPreview}
           >
@@ -96,8 +115,77 @@ export function DatasetPanel({
         </div>
       </div>
 
+      {items.length > 0 ? (
+        <section className="snapshot-order-panel" aria-labelledby="snapshot-order-title">
+          <div className="subsection-heading">
+            <h2 id="snapshot-order-title">Snapshot order</h2>
+            <span>{items.length} file{items.length === 1 ? '' : 's'} in timeline sequence</span>
+          </div>
+          <div className="snapshot-list">
+            {items.map((item, index) => (
+              <article
+                key={item.dataset.id}
+                className={`snapshot-row${item.dataset.id === dataset?.id ? ' is-selected' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="snapshot-select"
+                  onClick={() => onSelectDataset(item.dataset.id)}
+                  aria-pressed={item.dataset.id === dataset?.id}
+                >
+                  <span className="sequence-badge">{item.sequenceIndex}</span>
+                  <span>
+                    <strong>{item.dataset.name}</strong>
+                    <small>{item.dataset.tables.length} table{item.dataset.tables.length === 1 ? '' : 's'} · {item.dataset.status}</small>
+                  </span>
+                </button>
+                <label>
+                  <span>Snapshot label</span>
+                  <input
+                    className="form-control"
+                    value={item.snapshotLabel}
+                    onChange={(event) => onUpdateSnapshot(item.dataset.id, { snapshotLabel: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>Snapshot date</span>
+                  <input
+                    className="form-control"
+                    type="date"
+                    value={item.snapshotDate}
+                    onChange={(event) => onUpdateSnapshot(item.dataset.id, { snapshotDate: event.target.value })}
+                  />
+                </label>
+                <div className="snapshot-order-actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    disabled={index === 0}
+                    onClick={() => onMoveDataset(item.dataset.id, 'earlier')}
+                  >
+                    Move earlier
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    disabled={index === items.length - 1}
+                    onClick={() => onMoveDataset(item.dataset.id, 'later')}
+                  >
+                    Move later
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {table ? (
         <>
+          <div className="subsection-heading">
+            <h2>Detected schema</h2>
+            <span>{dataset?.name}</span>
+          </div>
           <div className="table-scroll">
             <table className="table table-sm align-middle data-table">
               <thead>

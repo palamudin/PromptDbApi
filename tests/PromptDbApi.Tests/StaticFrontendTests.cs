@@ -63,4 +63,39 @@ public sealed class StaticFrontendTests : IClassFixture<WebApplicationFactory<Pr
         Assert.DoesNotContain("label: 'Schema'", sidebarSource);
         Assert.DoesNotContain("UploadPanel", appSource);
     }
+
+    [Fact]
+    public void DatasetsPageSupportsTimelineOrderingMetadata()
+    {
+        var appSource = File.ReadAllText(ProjectPath("src", "PromptDbApi", "ClientApp", "src", "App.tsx"));
+        var datasetPanelSource = File.ReadAllText(ProjectPath(
+            "src",
+            "PromptDbApi",
+            "ClientApp",
+            "src",
+            "components",
+            "DatasetPanel.tsx"));
+
+        Assert.Contains("workspaceDatasets", appSource);
+        Assert.Contains("sequenceIndex", appSource);
+        Assert.Contains("Sort by date", datasetPanelSource);
+        Assert.Contains("Snapshot label", datasetPanelSource);
+        Assert.Contains("Snapshot date", datasetPanelSource);
+        Assert.Contains("Move earlier", datasetPanelSource);
+        Assert.Contains("Move later", datasetPanelSource);
+    }
+
+    private static string ProjectPath(params string[] parts)
+    {
+        return Path.Combine(
+            [
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "..",
+                "..",
+                .. parts
+            ]);
+    }
 }

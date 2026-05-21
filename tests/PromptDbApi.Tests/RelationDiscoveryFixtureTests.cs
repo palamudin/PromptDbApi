@@ -28,9 +28,37 @@ public sealed class RelationDiscoveryFixtureTests
         Assert.Contains("order_id", shipments);
     }
 
+    [Fact]
+    public void SnapshotStitchingFixturesContainSurvivingAndChangedEntities()
+    {
+        var fixtureDirectory = Path.Combine(
+            AppContext.BaseDirectory,
+            "..",
+            "..",
+            "..",
+            "..",
+            "..",
+            "fixtures",
+            "snapshot-stitching");
+
+        var marchCustomers = ReadRows(Path.Combine(fixtureDirectory, "customers_2025_03.csv"));
+        var aprilCustomers = ReadRows(Path.Combine(fixtureDirectory, "customers_2025_04.csv"));
+
+        Assert.Contains(marchCustomers, row => row.StartsWith("CUST-1001,", StringComparison.Ordinal));
+        Assert.Contains(aprilCustomers, row => row.StartsWith("CUST-1001,", StringComparison.Ordinal));
+        Assert.Contains(aprilCustomers, row => row.Contains("strategic", StringComparison.Ordinal));
+        Assert.DoesNotContain(aprilCustomers, row => row.StartsWith("CUST-1004,", StringComparison.Ordinal));
+        Assert.Contains(aprilCustomers, row => row.StartsWith("CUST-1005,", StringComparison.Ordinal));
+    }
+
     private static string[] ReadHeader(string path)
     {
         var firstLine = File.ReadLines(path).First();
         return firstLine.Split(',').Select(column => column.Trim()).ToArray();
+    }
+
+    private static string[] ReadRows(string path)
+    {
+        return File.ReadLines(path).Skip(1).ToArray();
     }
 }

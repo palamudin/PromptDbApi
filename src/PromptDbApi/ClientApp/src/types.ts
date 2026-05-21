@@ -40,6 +40,14 @@ export interface PreviewRowsResponse {
   rows: Record<string, unknown>[];
 }
 
+export interface DatasetWorkspaceItem {
+  dataset: Dataset;
+  preview: PreviewRowsResponse | null;
+  sequenceIndex: number;
+  snapshotLabel: string;
+  snapshotDate: string;
+}
+
 export interface AskRequest {
   question: string;
   mode: 'read_only';

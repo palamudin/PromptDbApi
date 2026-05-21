@@ -1,0 +1,4 @@
+ticket_id,customer_id,status,priority,opened_at,resolved_at
+TCK-3002,CUST-1003,closed,medium,2025-03-29,2025-04-03
+TCK-3004,CUST-1001,open,medium,2025-04-16,
+TCK-3005,CUST-1005,open,low,2025-04-20,

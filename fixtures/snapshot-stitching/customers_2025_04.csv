@@ -1,0 +1,5 @@
+customer_id,customer_name,email,segment,region,last_order_date,lifetime_value
+CUST-1001,Acme Logistics,operations@acme.example,strategic,north,2025-04-20,74000
+CUST-1002,Beta Retail,buyer@beta.example,mid-market,west,2025-04-11,12100
+CUST-1003,Core Medical,admin@core.example,enterprise,south,2025-04-01,46850
+CUST-1005,Echo Hardware,purchasing@echo.example,small-business,north,2025-04-18,2800
