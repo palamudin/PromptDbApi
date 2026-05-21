@@ -113,14 +113,22 @@ textarea {
 
 .status-pill,
 .mode-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 0 10px;
   color: var(--success);
   background: var(--surface);
   font-size: 12px;
   font-weight: 650;
   line-height: 1;
+}
+
+.mode-chip.is-connected {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border-strong));
+  color: var(--success);
 }
 
 .status-dot {
@@ -254,6 +262,7 @@ textarea {
 .panel-heading-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
 }
@@ -483,7 +492,7 @@ code {
 .integration-heading {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   margin-bottom: 14px;
 }
@@ -498,6 +507,38 @@ code {
   margin: 3px 0 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+.connection-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0 9px;
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.connection-indicator span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--faint);
+}
+
+.connection-indicator.is-connected {
+  border-color: color-mix(in srgb, var(--success) 48%, var(--border-strong));
+  color: var(--success);
+}
+
+.connection-indicator.is-connected span {
+  background: var(--success);
 }
 
 .secret-form {

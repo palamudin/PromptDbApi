@@ -40,8 +40,9 @@ export function IntegrationsPanel({
       ? 'environment key'
       : 'not configured';
   const codexSourceLabel = getCodexSourceLabel(codexStatus);
+  const codexConnectionLabel = getCodexConnectionLabel(codexStatus);
   const activeProvider = codexStatus?.configured
-    ? codexSourceLabel
+    ? codexConnectionLabel
     : openAiStatus?.configured
       ? 'OpenAI API key'
       : 'local deterministic planner';
@@ -74,7 +75,9 @@ export function IntegrationsPanel({
           <p>Planner authentication</p>
         </div>
         <div className="panel-heading-actions">
-          <span className="mode-chip">{activeProvider}</span>
+          <span className={`mode-chip ${codexStatus?.configured || openAiStatus?.configured ? 'is-connected' : ''}`}>
+            {activeProvider}
+          </span>
           <button type="button" className="btn btn-outline-secondary action-button" onClick={onRefresh}>
             Refresh
           </button>
@@ -88,7 +91,10 @@ export function IntegrationsPanel({
               <h2 id="codex-title">ChatGPT / Codex</h2>
               <p>{codexSourceLabel} · {codexStatus?.planType ?? 'plan pending'}</p>
             </div>
-            <span className="status-pill">{codexStatus?.configured ? 'Preferred' : codexStatus?.available ? 'Ready' : 'Unavailable'}</span>
+            <span className={`connection-indicator ${codexStatus?.configured ? 'is-connected' : ''}`}>
+              <span aria-hidden="true" />
+              {codexStatus?.configured ? 'Connected' : codexStatus?.available ? 'Ready' : 'Unavailable'}
+            </span>
           </div>
 
           {codexStatus?.error ? (
@@ -171,7 +177,10 @@ export function IntegrationsPanel({
               <h2 id="openai-title">OpenAI</h2>
               <p>{openAiStatus?.model ?? 'gpt-5.4-mini'} · {openAiSourceLabel}</p>
             </div>
-            <span className="status-pill">{openAiStatus?.configured ? 'Fallback' : 'Optional'}</span>
+            <span className={`connection-indicator ${openAiStatus?.configured ? 'is-connected' : ''}`}>
+              <span aria-hidden="true" />
+              {openAiStatus?.configured ? 'Connected fallback' : 'Optional'}
+            </span>
           </div>
 
           <form className="secret-form" onSubmit={handleOpenAiSubmit}>
@@ -233,4 +242,20 @@ function getCodexSourceLabel(status: CodexIntegrationStatus | null) {
   }
 
   return 'not configured';
+}
+
+function getCodexConnectionLabel(status: CodexIntegrationStatus | null) {
+  if (!status?.configured) {
+    return 'local deterministic planner';
+  }
+
+  if (status.source === 'chatgpt') {
+    return status.email ? `ChatGPT: ${status.email}` : 'ChatGPT: account';
+  }
+
+  if (status.source === 'apikey' || status.authMode === 'apiKey') {
+    return 'Codex: API key';
+  }
+
+  return 'Codex: connected';
 }
