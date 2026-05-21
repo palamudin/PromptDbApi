@@ -71,6 +71,25 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
         Assert.Equal(1, rejectedQueryCount);
     }
 
+    [Fact]
+    public async Task AskEndpointReturnsSingleOldestShipmentValue()
+    {
+        using var client = _factory.CreateClient();
+        var datasetId = await UploadShipmentCsvAsync(client);
+
+        using var askResponse = await client.PostAsJsonAsync(
+            $"/api/datasets/{datasetId}/ask",
+            new AskRequest("What is the oldest shipment?", MaxRows: 100, ReturnSql: true));
+        var json = await JsonDocument.ParseAsync(await askResponse.Content.ReadAsStreamAsync());
+
+        Assert.Equal(HttpStatusCode.OK, askResponse.StatusCode);
+        Assert.Contains("\"ship_date\" as value", json.RootElement.GetProperty("sql").GetString());
+        Assert.Contains("order by \"ship_date\" asc", json.RootElement.GetProperty("sql").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Single(json.RootElement.GetProperty("rows").EnumerateArray());
+        Assert.Equal("2025-01-15T00:00:00Z", json.RootElement.GetProperty("rows")[0].GetProperty("value").GetString());
+        Assert.Contains("2025-01-15", json.RootElement.GetProperty("answer").GetString());
+    }
+
     private static async Task<string> UploadOrdersCsvAsync(HttpClient client)
     {
         using var form = new MultipartFormDataContent();
@@ -83,6 +102,27 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
         form.Add(fileContent, "file", "orders.csv");
         form.Add(new StringContent("Orders"), "datasetName");
+
+        using var uploadResponse = await client.PostAsync("/api/datasets/upload", form);
+        var uploadJson = await JsonDocument.ParseAsync(await uploadResponse.Content.ReadAsStreamAsync());
+
+        return uploadJson.RootElement.GetProperty("datasetId").GetString()
+            ?? throw new InvalidOperationException("Upload response did not include a dataset ID.");
+    }
+
+    private static async Task<string> UploadShipmentCsvAsync(HttpClient client)
+    {
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(Encoding.UTF8.GetBytes(
+            """
+            Order Date,Ship Date,Customer Name
+            2025-03-01,2025-03-05,Acme
+            2025-01-10,2025-01-15,Beta
+            2025-02-12,,Gamma
+            """));
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        form.Add(fileContent, "file", "shipments.csv");
+        form.Add(new StringContent("Shipments"), "datasetName");
 
         using var uploadResponse = await client.PostAsync("/api/datasets/upload", form);
         var uploadJson = await JsonDocument.ParseAsync(await uploadResponse.Content.ReadAsStreamAsync());

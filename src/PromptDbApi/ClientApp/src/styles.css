@@ -428,6 +428,10 @@ code {
   font-size: 12px;
 }
 
+.prompt-form {
+  margin: 0;
+}
+
 .prompt-box textarea {
   resize: vertical;
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using PromptDbApi.Models;
 using PromptDbApi.Services;
 
@@ -123,7 +124,34 @@ public static class AskEndpoints
             return $"{label} is the top result with a total of {total}.";
         }
 
+        if (first.TryGetValue("value", out var value))
+        {
+            return $"The result is {FormatValue(value)}.";
+        }
+
         return $"The query returned {rows.Count} row(s).";
+    }
+
+    private static string FormatValue(object? value)
+    {
+        return value switch
+        {
+            null => "null",
+            DateTimeOffset dateTimeOffset => dateTimeOffset
+                .ToUniversalTime()
+                .ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            DateTime dateTime => NormalizeDateTime(dateTime)
+                .ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? string.Empty
+        };
+    }
+
+    private static DateTime NormalizeDateTime(DateTime dateTime)
+    {
+        return dateTime.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)
+            : dateTime.ToUniversalTime();
     }
 
     private static string GetTenantId(HttpRequest request)

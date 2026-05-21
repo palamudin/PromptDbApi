@@ -57,4 +57,32 @@ public sealed class DeterministicPlannerServiceTests
         Assert.Contains("\"customer_name\" as label", plan.Sql);
         Assert.DoesNotContain("\"customer_id\" as label", plan.Sql);
     }
+
+    [Fact]
+    public async Task CreatePlanAsyncBuildsOldestShipmentDateQuery()
+    {
+        var table = new DatasetTable(
+            "tbl_1",
+            "ds_1",
+            "warehouse",
+            "ds_abc_warehouse",
+            [
+                new DatasetColumn("col_1", "tbl_1", "Order Date", "order_date", InferredColumnType.Timestamp, false, 0),
+                new DatasetColumn("col_2", "tbl_1", "Ship Date", "ship_date", InferredColumnType.Timestamp, true, 1),
+                new DatasetColumn("col_3", "tbl_1", "Customer Name", "customer_name", InferredColumnType.Text, false, 2)
+            ]);
+        var dataset = new Dataset("ds_1", "local", "Warehouse", "imported", DateTimeOffset.UtcNow, [table]);
+        var planner = new DeterministicPlannerService();
+
+        var plan = await planner.CreatePlanAsync(
+            dataset,
+            new AskRequest("What is the oldest shipment?", MaxRows: 100, ReturnSql: true),
+            CancellationToken.None);
+
+        Assert.Contains("\"ship_date\" as value", plan.Sql);
+        Assert.Contains("where \"ship_date\" is not null", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("order by \"ship_date\" asc", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("limit 1", plan.Sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("limit 100", plan.Sql, StringComparison.OrdinalIgnoreCase);
+    }
 }

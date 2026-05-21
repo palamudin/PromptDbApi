@@ -54,12 +54,10 @@ export function App() {
       const upload = await uploadDataset(file, datasetName);
       const loadedDataset = await getDataset(upload.datasetId);
       setDataset(loadedDataset);
-      window.history.replaceState(null, '', `/?datasetId=${encodeURIComponent(loadedDataset.id)}`);
+      setActiveView('dataset');
+      replaceWorkspaceUrl(loadedDataset.id, 'dataset');
       setAskResponse(null);
       addActivity('upload', `Imported ${loadedDataset.name}.`);
-      if (!window.location.search.includes('view=')) {
-        setActiveView('dataset');
-      }
 
       const table = loadedDataset.tables[0];
       if (table) {
@@ -81,6 +79,7 @@ export function App() {
       setDataset(loadedDataset);
       if (!preserveView) {
         setActiveView('dataset');
+        replaceWorkspaceUrl(loadedDataset.id, 'dataset');
       }
       addActivity('schema', activityMessage);
 
@@ -108,6 +107,11 @@ export function App() {
     } catch (exception) {
       handleError(exception, 'Preview failed.');
     }
+  }
+
+  function handleChangeView(view: ActiveView) {
+    setActiveView(view);
+    replaceWorkspaceUrl(dataset?.id ?? null, view);
   }
 
   async function handleAsk(question: string) {
@@ -151,7 +155,7 @@ export function App() {
         <Sidebar
           activeView={activeView}
           collapsed={sidebarCollapsed}
-          onChangeView={setActiveView}
+          onChangeView={handleChangeView}
           onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
         />
         <main className="workspace">
@@ -195,6 +199,16 @@ export function App() {
       </div>
     </div>
   );
+}
+
+function replaceWorkspaceUrl(datasetId: string | null, view: ActiveView) {
+  const searchParams = new URLSearchParams();
+  if (datasetId) {
+    searchParams.set('datasetId', datasetId);
+  }
+  searchParams.set('view', view);
+
+  window.history.replaceState(null, '', `/?${searchParams.toString()}`);
 }
 
 function createActivity(kind: ActivityItem['kind'], message: string): ActivityItem {

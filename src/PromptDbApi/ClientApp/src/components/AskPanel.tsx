@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { AskResponse, Dataset } from '../types';
 import { DataTable } from './DataTable';
 
@@ -11,6 +11,29 @@ interface AskPanelProps {
 
 export function AskPanel({ dataset, isAsking, response, onAsk }: AskPanelProps) {
   const [question, setQuestion] = useState('Which customer spent the most?');
+  const canAsk = Boolean(dataset && !isAsking && question.trim().length > 0);
+
+  function submitQuestion() {
+    if (!canAsk) {
+      return;
+    }
+
+    onAsk(question.trim());
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submitQuestion();
+  }
+
+  function handleQuestionKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+    submitQuestion();
+  }
 
   return (
     <section className="workspace-panel ask-panel" aria-labelledby="ask-title">
@@ -22,26 +45,28 @@ export function AskPanel({ dataset, isAsking, response, onAsk }: AskPanelProps) 
         <span className="mode-chip">Read-only</span>
       </div>
 
-      <label className="prompt-box">
-        <span>Prompt</span>
-        <textarea
-          className="form-control"
-          rows={4}
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-        />
-      </label>
+      <form className="prompt-form" onSubmit={handleSubmit}>
+        <label className="prompt-box">
+          <span>Prompt</span>
+          <textarea
+            className="form-control"
+            rows={4}
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            onKeyDown={handleQuestionKeyDown}
+          />
+        </label>
 
-      <div className="prompt-actions">
-        <button
-          type="button"
-          className="btn btn-primary action-button"
-          disabled={!dataset || isAsking || question.trim().length === 0}
-          onClick={() => onAsk(question)}
-        >
-          {isAsking ? 'Asking' : 'Ask'}
-        </button>
-      </div>
+        <div className="prompt-actions">
+          <button
+            type="submit"
+            className="btn btn-primary action-button"
+            disabled={!canAsk}
+          >
+            {isAsking ? 'Asking' : 'Ask'}
+          </button>
+        </div>
+      </form>
 
       <div className="answer-grid">
         <div className="answer-block">
