@@ -12,7 +12,7 @@ This repository is being built toward a developer preview. The current supported
 2. Infer schema.
 3. Store imported rows in PostgreSQL.
 4. Inspect dataset schema.
-5. Ask a natural-language question.
+5. Use the React admin UI to review schema/rows and ask a natural-language question.
 6. Generate deterministic read-only SQL for the first demo question class.
 7. Return rows, SQL, warnings, and a short answer.
 8. Audit accepted and rejected ask attempts.
@@ -49,6 +49,18 @@ http://localhost:5000/health
 Run the API:
 
 ```powershell
+dotnet run --project src/PromptDbApi --no-build --urls http://localhost:5000
+```
+
+Build the React admin UI:
+
+```powershell
+cd src/PromptDbApi/ClientApp
+npm install --ignore-scripts
+npm audit
+npm audit signatures
+npm run build
+cd ../../..
 dotnet run --project src/PromptDbApi --urls http://localhost:5000
 ```
 
@@ -67,8 +79,10 @@ curl.exe -H "Content-Type: application/json" -d "{\"question\":\"Which customer 
 ## API Endpoints
 
 - `GET /health`
+- `GET /`
 - `POST /api/datasets/upload`
 - `GET /api/datasets/{datasetId}`
+- `GET /api/datasets/{datasetId}/tables/{tableId}/rows`
 - `POST /api/datasets/{datasetId}/ask`
 
 The app currently uses a development tenant named `local` unless the caller provides an `X-Tenant-Id` header.

@@ -44,5 +44,6 @@ public sealed class DatasetEndpointTests : IClassFixture<WebApplicationFactory<P
         Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
         Assert.Equal("May Orders", detailJson.RootElement.GetProperty("name").GetString());
         Assert.Equal("customer_name", detailJson.RootElement.GetProperty("tables")[0].GetProperty("columns")[0].GetProperty("physicalName").GetString());
+        Assert.Equal("Text", detailJson.RootElement.GetProperty("tables")[0].GetProperty("columns")[0].GetProperty("type").GetString());
     }
 }

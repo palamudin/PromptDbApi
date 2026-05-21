@@ -9,9 +9,47 @@ public static class DatasetEndpoints
         var group = endpoints.MapGroup("/api/datasets");
 
         group.MapGet("/{datasetId}", GetDatasetAsync);
+        group.MapGet("/{datasetId}/tables/{tableId}/rows", PreviewRowsAsync);
         group.MapPost("/upload", UploadDatasetAsync);
 
         return endpoints;
+    }
+
+    private static async Task<IResult> PreviewRowsAsync(
+        string datasetId,
+        string tableId,
+        int? limit,
+        HttpRequest request,
+        DatasetCatalogService catalogService,
+        QueryExecutionService queryExecutionService,
+        CancellationToken cancellationToken)
+    {
+        var dataset = await catalogService.GetDatasetAsync(GetTenantId(request), datasetId, cancellationToken);
+        if (dataset is null)
+        {
+            return Results.NotFound(new { error = "Dataset not found." });
+        }
+
+        var table = dataset.Tables.FirstOrDefault(candidate => candidate.Id == tableId);
+        if (table is null)
+        {
+            return Results.NotFound(new { error = "Table not found." });
+        }
+
+        var maxRows = Math.Clamp(limit ?? 50, 1, 200);
+        var rows = await queryExecutionService.ExecuteAsync(
+            $"select * from {QuoteIdentifier(table.PhysicalName)}",
+            maxRows,
+            TimeSpan.FromSeconds(10),
+            cancellationToken);
+
+        return Results.Ok(new
+        {
+            datasetId = dataset.Id,
+            tableId = table.Id,
+            columns = table.Columns,
+            rows
+        });
     }
 
     private static async Task<IResult> GetDatasetAsync(
@@ -71,5 +109,10 @@ public static class DatasetEndpoints
         return request.Headers.TryGetValue("X-Tenant-Id", out var tenantId) && !string.IsNullOrWhiteSpace(tenantId)
             ? tenantId.ToString()
             : "local";
+    }
+
+    private static string QuoteIdentifier(string identifier)
+    {
+        return '"' + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + '"';
     }
 }

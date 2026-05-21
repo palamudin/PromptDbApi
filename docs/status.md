@@ -23,14 +23,24 @@ Date: 2026-05-21
 - Deterministic planner implemented for top-spender/top-amount demo questions.
 - Ask endpoint implemented.
 - Prompt and query audit logging implemented for accepted and rejected asks.
+- React/Vite admin UI implemented and served from `/`.
+- Local Bootstrap styling bundled through Vite with no CDN links.
+- Dataset row preview endpoint implemented.
+- Browser UI supports upload, schema review, row preview, ask, generated SQL, result rows, activity, and collapsible sidebar.
 
 ## Verified
 
 - `dotnet test` passes with 25 tests.
+- `dotnet test` passes with 27 tests after the React UI and row preview endpoint.
+- `npm audit` reports 0 vulnerabilities.
+- `npm audit signatures` verifies registry signatures for all installed npm packages and provenance attestations where present.
+- `npm run build` succeeds and emits static assets to `src/PromptDbApi/wwwroot`.
 - Local API smoke test passed on `http://localhost:5000`.
 - CSV upload returned a dataset ID.
 - Ask endpoint returned rows, SQL, warnings, confidence, and a natural-language summary.
 - Write-intent ask returned `400 Bad Request`.
+- Rendered UI QA passed in Microsoft Edge headless for desktop and mobile screenshots.
+- Edge DevTools Protocol interaction test typed a prompt, clicked Ask, and verified rendered answer/SQL/rows.
 
 ## Current Limitations
 
@@ -39,7 +49,7 @@ Date: 2026-05-21
 - No authentication yet.
 - Tenant model is header/default based for local development.
 - SQL validation is conservative string/regex validation, not parser-backed.
-- No UI yet.
+- The UI is local/developer-preview quality; authentication and multi-tenant account switching are not implemented yet.
 - No hosted deployment yet.
 
 ## Next Stage
