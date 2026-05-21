@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from 'react';
 
 interface UploadPanelProps {
   isUploading: boolean;
@@ -8,9 +8,28 @@ interface UploadPanelProps {
 export function UploadPanel({ isUploading, onUpload }: UploadPanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [datasetName, setDatasetName] = useState('');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectedName = datasetName.trim() || file?.name.replace(/\.[^.]+$/, '') || '';
+
+  useEffect(() => {
+    function stopBrowserFileOpen(event: DragEvent) {
+      if (!hasDraggedFiles(event.dataTransfer)) {
+        return;
+      }
+
+      event.preventDefault();
+    }
+
+    window.addEventListener('dragover', stopBrowserFileOpen);
+    window.addEventListener('drop', stopBrowserFileOpen);
+
+    return () => {
+      window.removeEventListener('dragover', stopBrowserFileOpen);
+      window.removeEventListener('drop', stopBrowserFileOpen);
+    };
+  }, []);
 
   function submitUpload() {
     if (!file) {
@@ -19,6 +38,47 @@ export function UploadPanel({ isUploading, onUpload }: UploadPanelProps) {
     }
 
     onUpload(file, selectedName);
+  }
+
+  function handleDragEnter(event: ReactDragEvent<HTMLLabelElement>) {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+
+    event.preventDefault();
+    setIsDraggingFile(true);
+  }
+
+  function handleDragOver(event: ReactDragEvent<HTMLLabelElement>) {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    setIsDraggingFile(true);
+  }
+
+  function handleDragLeave(event: ReactDragEvent<HTMLLabelElement>) {
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) {
+      return;
+    }
+
+    setIsDraggingFile(false);
+  }
+
+  function handleDrop(event: ReactDragEvent<HTMLLabelElement>) {
+    if (!hasDraggedFiles(event.dataTransfer)) {
+      return;
+    }
+
+    event.preventDefault();
+    setIsDraggingFile(false);
+
+    const droppedFile = event.dataTransfer.files.item(0);
+    if (droppedFile) {
+      setFile(droppedFile);
+    }
   }
 
   return (
@@ -31,7 +91,13 @@ export function UploadPanel({ isUploading, onUpload }: UploadPanelProps) {
         <span className="mode-chip">CSV only</span>
       </div>
 
-      <label className="drop-zone">
+      <label
+        className={`drop-zone${isDraggingFile ? ' is-dragging' : ''}`}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         <input
           ref={inputRef}
           type="file"
@@ -63,4 +129,8 @@ export function UploadPanel({ isUploading, onUpload }: UploadPanelProps) {
       </div>
     </section>
   );
+}
+
+function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
+  return Boolean(dataTransfer?.types && Array.from(dataTransfer.types).includes('Files'));
 }

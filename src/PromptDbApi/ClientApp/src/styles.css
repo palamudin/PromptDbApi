@@ -284,9 +284,14 @@ textarea {
 }
 
 .drop-zone:hover,
-.drop-zone:focus-within {
+.drop-zone:focus-within,
+.drop-zone.is-dragging {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.drop-zone.is-dragging {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .drop-zone input {
