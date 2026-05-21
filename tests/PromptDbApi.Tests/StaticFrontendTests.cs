@@ -85,6 +85,25 @@ public sealed class StaticFrontendTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Contains("Move later", datasetPanelSource);
     }
 
+    [Fact]
+    public void DatasetsPageSupportsUnloadingWorkspaceDatasets()
+    {
+        var appSource = File.ReadAllText(ProjectPath("src", "PromptDbApi", "ClientApp", "src", "App.tsx"));
+        var datasetPanelSource = File.ReadAllText(ProjectPath(
+            "src",
+            "PromptDbApi",
+            "ClientApp",
+            "src",
+            "components",
+            "DatasetPanel.tsx"));
+
+        Assert.Contains("handleRemoveDataset", appSource);
+        Assert.Contains("onRemoveDataset={handleRemoveDataset}", appSource);
+        Assert.Contains("normalizeWorkspaceSequence(items.filter", appSource);
+        Assert.Contains("Remove dataset", datasetPanelSource);
+        Assert.Contains("onRemoveDataset(item.dataset.id)", datasetPanelSource);
+    }
+
     private static string ProjectPath(params string[] parts)
     {
         return Path.Combine(

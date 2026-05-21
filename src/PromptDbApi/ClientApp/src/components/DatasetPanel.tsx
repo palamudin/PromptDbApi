@@ -9,6 +9,7 @@ interface DatasetPanelProps {
   onUpload: (file: File, datasetName: string) => void;
   onSelectDataset: (datasetId: string) => void;
   onMoveDataset: (datasetId: string, direction: 'earlier' | 'later') => void;
+  onRemoveDataset: (datasetId: string) => void;
   onUpdateSnapshot: (datasetId: string, patch: Partial<Pick<DatasetWorkspaceItem, 'snapshotLabel' | 'snapshotDate'>>) => void;
   onSortByDate: () => void;
   onRefreshPreview: () => void;
@@ -21,6 +22,7 @@ export function DatasetPanel({
   onUpload,
   onSelectDataset,
   onMoveDataset,
+  onRemoveDataset,
   onUpdateSnapshot,
   onSortByDate,
   onRefreshPreview,
@@ -172,6 +174,15 @@ export function DatasetPanel({
                     onClick={() => onMoveDataset(item.dataset.id, 'later')}
                   >
                     Move later
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger btn-sm"
+                    title={`Remove dataset ${item.dataset.name}`}
+                    aria-label={`Remove dataset ${item.dataset.name}`}
+                    onClick={() => onRemoveDataset(item.dataset.id)}
+                  >
+                    Remove
                   </button>
                 </div>
               </article>

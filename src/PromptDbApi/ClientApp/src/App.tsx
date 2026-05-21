@@ -191,6 +191,30 @@ export function App() {
     });
   }
 
+  function handleRemoveDataset(datasetId: string) {
+    const currentIndex = workspaceDatasets.findIndex((item) => item.dataset.id === datasetId);
+    if (currentIndex < 0) {
+      return;
+    }
+
+    const removedItem = workspaceDatasets[currentIndex];
+    const nextItems = removeWorkspaceItem(workspaceDatasets, datasetId);
+    const selectedWasRemoved = selectedItem?.dataset.id === datasetId;
+    const nextSelectedId = selectedWasRemoved
+      ? nextItems[Math.min(currentIndex, nextItems.length - 1)]?.dataset.id ?? null
+      : selectedItem?.dataset.id ?? null;
+
+    setWorkspaceDatasets(nextItems);
+
+    if (selectedWasRemoved) {
+      setSelectedDatasetId(nextSelectedId);
+      setAskResponse(null);
+      replaceWorkspaceUrl(nextSelectedId, activeView);
+    }
+
+    addActivity('schema', `Unloaded ${removedItem.dataset.name}.`);
+  }
+
   function handleUpdateSnapshot(datasetId: string, patch: Partial<Pick<DatasetWorkspaceItem, 'snapshotLabel' | 'snapshotDate'>>) {
     setWorkspaceDatasets((items) => items.map((item) => item.dataset.id === datasetId
       ? { ...item, ...patch }
@@ -379,6 +403,7 @@ export function App() {
               onUpload={handleUpload}
               onSelectDataset={handleSelectDataset}
               onMoveDataset={handleMoveDataset}
+              onRemoveDataset={handleRemoveDataset}
               onUpdateSnapshot={handleUpdateSnapshot}
               onSortByDate={handleSortDatasetsByDate}
               onRefreshPreview={refreshPreview}
@@ -472,6 +497,10 @@ function addOrReplaceWorkspaceItem(
     preview: nextItem.preview,
   };
   return normalizeWorkspaceSequence(nextItems);
+}
+
+function removeWorkspaceItem(items: DatasetWorkspaceItem[], datasetId: string): DatasetWorkspaceItem[] {
+  return normalizeWorkspaceSequence(items.filter((item) => item.dataset.id !== datasetId));
 }
 
 function normalizeWorkspaceSequence(items: DatasetWorkspaceItem[]): DatasetWorkspaceItem[] {
