@@ -1,3 +1,4 @@
+using CsvHelper;
 using PromptDbApi.Services;
 
 namespace PromptDbApi.Endpoints;
@@ -65,6 +66,7 @@ public static class DatasetEndpoints
     private static async Task<IResult> UploadDatasetAsync(
         HttpRequest request,
         CsvDatasetImporter importer,
+        ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         if (!request.HasFormContentType)
@@ -88,20 +90,46 @@ public static class DatasetEndpoints
             ? providedName.ToString()
             : Path.GetFileNameWithoutExtension(file.FileName);
 
-        await using var stream = file.OpenReadStream();
-        var result = await importer.ImportAsync(
-            GetTenantId(request),
-            datasetName,
-            file.FileName,
-            stream,
-            cancellationToken);
-
-        return Results.Ok(new
+        try
         {
-            datasetId = result.Dataset.Id,
-            status = result.Dataset.Status,
-            tables = result.Dataset.Tables.Select(table => table.DisplayName).ToArray()
-        });
+            await using var stream = file.OpenReadStream();
+            var result = await importer.ImportAsync(
+                GetTenantId(request),
+                datasetName,
+                file.FileName,
+                stream,
+                cancellationToken);
+
+            return Results.Ok(new
+            {
+                datasetId = result.Dataset.Id,
+                status = result.Dataset.Status,
+                tables = result.Dataset.Tables.Select(table => table.DisplayName).ToArray()
+            });
+        }
+        catch (Exception exception) when (IsClientImportFailure(exception))
+        {
+            return Results.BadRequest(new
+            {
+                error = "CSV import failed.",
+                detail = exception.Message
+            });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            var logger = loggerFactory.CreateLogger("PromptDbApi.Endpoints.DatasetEndpoints");
+            logger.LogError(exception, "Dataset upload failed for {FileName}.", file.FileName);
+
+            return Results.Problem(
+                title: "Dataset upload failed.",
+                detail: "The file could not be imported. Check server logs for the underlying exception.",
+                statusCode: StatusCodes.Status500InternalServerError);
+        }
+    }
+
+    private static bool IsClientImportFailure(Exception exception)
+    {
+        return exception is CsvHelperException or InvalidOperationException or FormatException;
     }
 
     private static string GetTenantId(HttpRequest request)

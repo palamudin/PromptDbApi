@@ -132,7 +132,10 @@ public sealed class CsvDatasetImporter
             InferredColumnType.Boolean => bool.Parse(trimmed),
             InferredColumnType.Decimal => decimal.Parse(trimmed, NumberStyles.Number, CultureInfo.InvariantCulture),
             InferredColumnType.Integer => long.Parse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture),
-            InferredColumnType.Timestamp => DateTimeOffset.Parse(trimmed, CultureInfo.InvariantCulture),
+            InferredColumnType.Timestamp => DateTimeOffset.Parse(
+                trimmed,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
             _ => trimmed
         };
     }

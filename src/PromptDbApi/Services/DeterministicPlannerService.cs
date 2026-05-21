@@ -62,8 +62,14 @@ public sealed class DeterministicPlannerService : IQueryPlannerService
     {
         return table.Columns.FirstOrDefault(column =>
                 column.Type == InferredColumnType.Text &&
-                (column.PhysicalName.Contains("customer", StringComparison.OrdinalIgnoreCase) ||
-                 column.PhysicalName.Contains("name", StringComparison.OrdinalIgnoreCase)))
+                column.PhysicalName.Contains("customer", StringComparison.OrdinalIgnoreCase) &&
+                column.PhysicalName.Contains("name", StringComparison.OrdinalIgnoreCase))
+            ?? table.Columns.FirstOrDefault(column =>
+                column.Type == InferredColumnType.Text &&
+                column.PhysicalName.Contains("name", StringComparison.OrdinalIgnoreCase))
+            ?? table.Columns.FirstOrDefault(column =>
+                column.Type == InferredColumnType.Text &&
+                column.PhysicalName.Contains("customer", StringComparison.OrdinalIgnoreCase))
             ?? table.Columns.FirstOrDefault(column => column.Type == InferredColumnType.Text);
     }
 

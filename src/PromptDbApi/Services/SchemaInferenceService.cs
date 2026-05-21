@@ -32,14 +32,36 @@ public static class SchemaInferenceService
                 .Select(row => columnIndex < row.Count ? row[columnIndex] : null)
                 .ToArray();
 
+            var physicalName = physicalNames[columnIndex];
+            var inferredType = ShouldPreserveFormatting(physicalName)
+                ? InferredColumnType.Text
+                : InferType(values);
+
             columns.Add(new InferredColumn(
                 headers[columnIndex],
-                physicalNames[columnIndex],
-                InferType(values),
+                physicalName,
+                inferredType,
                 values.Any(IsBlank)));
         }
 
         return columns;
+    }
+
+    private static bool ShouldPreserveFormatting(string physicalName)
+    {
+        return physicalName.Contains("phone", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("mobile", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("fax", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("postal", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("postcode", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("zip", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Contains("barcode", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Equals("sku", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.EndsWith("_sku", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.EndsWith("_code", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Equals("code", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Equals("ean", StringComparison.OrdinalIgnoreCase) ||
+            physicalName.Equals("upc", StringComparison.OrdinalIgnoreCase);
     }
 
     private static InferredColumnType InferType(IEnumerable<string?> values)
@@ -69,7 +91,11 @@ public static class SchemaInferenceService
             return InferredColumnType.Decimal;
         }
 
-        if (nonBlankValues.All(value => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)))
+        if (nonBlankValues.All(value => DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out _)))
         {
             return InferredColumnType.Timestamp;
         }

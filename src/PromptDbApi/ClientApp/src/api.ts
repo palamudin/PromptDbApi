@@ -2,14 +2,36 @@ import type { AskRequest, AskResponse, Dataset, PreviewRowsResponse, UploadRespo
 
 async function readJson<T>(response: Response): Promise<T> {
   const text = await response.text();
-  const body = text ? JSON.parse(text) : null;
+  const contentType = response.headers.get('content-type') ?? '';
+  const expectsJson = contentType.includes('json');
+  let body: unknown = null;
+
+  if (text && expectsJson) {
+    body = JSON.parse(text);
+  }
 
   if (!response.ok) {
-    const message = body?.error ?? body?.answer ?? `Request failed with ${response.status}`;
+    const responseMessage = isRecord(body)
+      ? stringValue(body.error) ?? stringValue(body.answer)
+      : null;
+    const textFallback = text && !expectsJson ? text.trim() : null;
+    const message = responseMessage ?? textFallback ?? `Request failed with ${response.status}`;
     throw new Error(message);
   }
 
+  if (text && !expectsJson) {
+    throw new Error(`Expected JSON but received ${contentType || 'unknown content type'}.`);
+  }
+
   return body as T;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringValue(value: unknown): string | null {
+  return typeof value === 'string' && value.trim().length > 0 ? value : null;
 }
 
 export async function uploadDataset(file: File, datasetName: string): Promise<UploadResponse> {

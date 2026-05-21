@@ -62,4 +62,22 @@ public sealed class SchemaInferenceServiceTests
 
         Assert.Equal(InferredColumnType.Text, columns.Single().Type);
     }
+
+    [Theory]
+    [InlineData("customer_phone", "+38665000218", "+38665000219")]
+    [InlineData("postal_code", "01234", "90210")]
+    [InlineData("sku", "10001", "10002")]
+    public void InferColumnsPreservesFormattedIdentifierColumnsAsText(string header, string firstValue, string secondValue)
+    {
+        var headers = new[] { header };
+        var rows = new[]
+        {
+            new string?[] { firstValue },
+            new string?[] { secondValue }
+        };
+
+        var columns = SchemaInferenceService.InferColumns(headers, rows);
+
+        Assert.Equal(InferredColumnType.Text, columns.Single().Type);
+    }
 }

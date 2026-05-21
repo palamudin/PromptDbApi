@@ -46,4 +46,20 @@ public sealed class DatasetEndpointTests : IClassFixture<WebApplicationFactory<P
         Assert.Equal("customer_name", detailJson.RootElement.GetProperty("tables")[0].GetProperty("columns")[0].GetProperty("physicalName").GetString());
         Assert.Equal("Text", detailJson.RootElement.GetProperty("tables")[0].GetProperty("columns")[0].GetProperty("type").GetString());
     }
+
+    [Fact]
+    public async Task UploadInvalidCsvReturnsJsonError()
+    {
+        using var client = _factory.CreateClient();
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new ByteArrayContent(Encoding.UTF8.GetBytes("\n"));
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        form.Add(fileContent, "file", "empty-header.csv");
+
+        using var uploadResponse = await client.PostAsync("/api/datasets/upload", form);
+        var uploadJson = await JsonDocument.ParseAsync(await uploadResponse.Content.ReadAsStreamAsync());
+
+        Assert.Equal(HttpStatusCode.BadRequest, uploadResponse.StatusCode);
+        Assert.Contains("CSV", uploadJson.RootElement.GetProperty("error").GetString());
+    }
 }
