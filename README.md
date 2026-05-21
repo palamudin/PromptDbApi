@@ -6,15 +6,16 @@ Upload messy business data, normalize it into PostgreSQL, and ask read-only ques
 
 ## Current Status
 
-This repository is being built toward a developer preview. The first supported flow is:
+This repository is being built toward a developer preview. The current supported local flow is:
 
 1. Upload CSV.
 2. Infer schema.
 3. Store imported rows in PostgreSQL.
 4. Inspect dataset schema.
 5. Ask a natural-language question.
-6. Validate generated read-only SQL.
+6. Generate deterministic read-only SQL for the first demo question class.
 7. Return rows, SQL, warnings, and a short answer.
+8. Audit accepted and rejected ask attempts.
 
 ## Safety Rules
 
@@ -45,6 +46,33 @@ Health check:
 http://localhost:5000/health
 ```
 
+Run the API:
+
+```powershell
+dotnet run --project src/PromptDbApi --urls http://localhost:5000
+```
+
+Upload CSV:
+
+```powershell
+curl.exe -F "file=@C:\path\to\orders.csv;type=text/csv" -F "datasetName=Orders" http://localhost:5000/api/datasets/upload
+```
+
+Ask a dataset:
+
+```powershell
+curl.exe -H "Content-Type: application/json" -d "{\"question\":\"Which customer spent the most?\",\"mode\":\"read_only\",\"maxRows\":5,\"returnSql\":true}" http://localhost:5000/api/datasets/{datasetId}/ask
+```
+
+## API Endpoints
+
+- `GET /health`
+- `POST /api/datasets/upload`
+- `GET /api/datasets/{datasetId}`
+- `POST /api/datasets/{datasetId}/ask`
+
+The app currently uses a development tenant named `local` unless the caller provides an `X-Tenant-Id` header.
+
 ## Docs
 
 - Product roadmap: `docs/product-roadmap.md`
@@ -52,4 +80,3 @@ http://localhost:5000/health
 - Security model: `docs/security-model.md`
 - Research decisions: `docs/research-decisions.md`
 - Implementation plan: `docs/superpowers/plans/2026-05-21-promptdbapi.md`
-
