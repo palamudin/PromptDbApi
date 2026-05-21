@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: promptdbapi-postgres
+    environment:
+      POSTGRES_DB: promptdbapi
+      POSTGRES_USER: promptdbapi
+      POSTGRES_PASSWORD: promptdbapi_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - promptdbapi-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U promptdbapi -d promptdbapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  promptdbapi-postgres:
+
