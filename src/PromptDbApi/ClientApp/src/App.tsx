@@ -2,13 +2,26 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   askDataset,
   deleteOpenAiApiKey,
+  getCodexIntegrationStatus,
   getDataset,
   getOpenAiIntegrationStatus,
   getPreviewRows,
+  logoutCodex,
+  saveCodexApiKey,
   saveOpenAiApiKey,
+  startCodexChatGptLogin,
+  startCodexDeviceCodeLogin,
   uploadDataset,
 } from './api';
-import type { ActivityItem, AskResponse, Dataset, OpenAiIntegrationStatus, PreviewRowsResponse } from './types';
+import type {
+  ActivityItem,
+  AskResponse,
+  CodexIntegrationStatus,
+  CodexLoginStartResponse,
+  Dataset,
+  OpenAiIntegrationStatus,
+  PreviewRowsResponse,
+} from './types';
 import { ActivityPanel } from './components/ActivityPanel';
 import { AlertModal, type AlertKind } from './components/AlertModal';
 import { AskPanel } from './components/AskPanel';
@@ -24,6 +37,8 @@ export function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [preview, setPreview] = useState<PreviewRowsResponse | null>(null);
   const [askResponse, setAskResponse] = useState<AskResponse | null>(null);
+  const [codexStatus, setCodexStatus] = useState<CodexIntegrationStatus | null>(null);
+  const [codexLogin, setCodexLogin] = useState<CodexLoginStartResponse | null>(null);
   const [openAiStatus, setOpenAiStatus] = useState<OpenAiIntegrationStatus | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([
     createActivity('system', 'Console ready. Upload a CSV to begin.'),
@@ -31,6 +46,7 @@ export function App() {
   const [isUploading, setIsUploading] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [isSavingIntegration, setIsSavingIntegration] = useState(false);
+  const [isConnectingCodex, setIsConnectingCodex] = useState(false);
   const [alert, setAlert] = useState<{ kind: AlertKind; title: string; message: string } | null>(null);
 
   const selectedTable = dataset?.tables[0] ?? null;
@@ -58,7 +74,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void refreshOpenAiStatus();
+    void refreshIntegrationStatuses();
   }, []);
 
   async function handleUpload(file: File, datasetName: string) {
@@ -153,12 +169,86 @@ export function App() {
     }
   }
 
+  async function refreshIntegrationStatuses() {
+    await Promise.all([refreshCodexStatus(), refreshOpenAiStatus()]);
+  }
+
+  async function refreshCodexStatus() {
+    try {
+      const status = await getCodexIntegrationStatus();
+      setCodexStatus(status);
+    } catch (exception) {
+      handleError(exception, 'Codex integration status failed.');
+    }
+  }
+
   async function refreshOpenAiStatus() {
     try {
       const status = await getOpenAiIntegrationStatus();
       setOpenAiStatus(status);
     } catch (exception) {
       handleError(exception, 'Integration status failed.');
+    }
+  }
+
+  async function handleStartCodexChatGptLogin() {
+    setIsConnectingCodex(true);
+
+    try {
+      const login = await startCodexChatGptLogin();
+      setCodexLogin(login);
+      if (login.authUrl) {
+        window.open(login.authUrl, '_blank', 'noopener,noreferrer');
+      }
+      addActivity('system', 'Codex ChatGPT login started.');
+    } catch (exception) {
+      handleError(exception, 'Codex ChatGPT login failed.');
+    } finally {
+      setIsConnectingCodex(false);
+    }
+  }
+
+  async function handleStartCodexDeviceCodeLogin() {
+    setIsConnectingCodex(true);
+
+    try {
+      const login = await startCodexDeviceCodeLogin();
+      setCodexLogin(login);
+      addActivity('system', 'Codex device-code login started.');
+    } catch (exception) {
+      handleError(exception, 'Codex device-code login failed.');
+    } finally {
+      setIsConnectingCodex(false);
+    }
+  }
+
+  async function handleSaveCodexApiKey(apiKey: string) {
+    setIsConnectingCodex(true);
+
+    try {
+      const status = await saveCodexApiKey(apiKey);
+      setCodexStatus(status);
+      setCodexLogin(null);
+      addActivity('system', 'Codex API key configured.');
+    } catch (exception) {
+      handleError(exception, 'Codex API key save failed.');
+    } finally {
+      setIsConnectingCodex(false);
+    }
+  }
+
+  async function handleLogoutCodex() {
+    setIsConnectingCodex(true);
+
+    try {
+      await logoutCodex();
+      setCodexLogin(null);
+      await refreshCodexStatus();
+      addActivity('system', 'Codex authentication cleared.');
+    } catch (exception) {
+      handleError(exception, 'Codex logout failed.');
+    } finally {
+      setIsConnectingCodex(false);
     }
   }
 
@@ -234,8 +324,16 @@ export function App() {
           </div>
           <div hidden={activeView !== 'integrations'}>
             <IntegrationsPanel
-              status={openAiStatus}
-              isSaving={isSavingIntegration}
+              codexStatus={codexStatus}
+              codexLogin={codexLogin}
+              openAiStatus={openAiStatus}
+              isSavingOpenAi={isSavingIntegration}
+              isConnectingCodex={isConnectingCodex}
+              onRefresh={refreshIntegrationStatuses}
+              onStartCodexChatGptLogin={handleStartCodexChatGptLogin}
+              onStartCodexDeviceCodeLogin={handleStartCodexDeviceCodeLogin}
+              onSaveCodexApiKey={handleSaveCodexApiKey}
+              onLogoutCodex={handleLogoutCodex}
               onSaveOpenAiKey={handleSaveOpenAiKey}
               onClearOpenAiKey={handleClearOpenAiKey}
             />
@@ -263,12 +361,20 @@ export function App() {
           </div>
           <div className="rail-section">
             <span className="rail-label">Planner</span>
-            <strong>{openAiStatus?.configured ? 'OpenAI' : 'Local'}</strong>
+            <strong>{plannerLabel(codexStatus, openAiStatus)}</strong>
           </div>
         </aside>
       </div>
     </div>
   );
+}
+
+function plannerLabel(codexStatus: CodexIntegrationStatus | null, openAiStatus: OpenAiIntegrationStatus | null) {
+  if (codexStatus?.configured) {
+    return codexStatus.source === 'chatgpt' ? 'Codex' : 'Codex key';
+  }
+
+  return openAiStatus?.configured ? 'OpenAI' : 'Local';
 }
 
 function replaceWorkspaceUrl(datasetId: string | null, view: ActiveView) {

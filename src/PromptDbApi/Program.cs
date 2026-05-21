@@ -17,6 +17,8 @@ builder.Services.AddHttpClient<OpenAiPlannerService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddSingleton<DeterministicPlannerService>();
+builder.Services.AddSingleton<CodexAppServerClient>();
+builder.Services.AddSingleton<ICodexIntegrationService, CodexIntegrationService>();
 builder.Services.AddSingleton<IQueryPlannerService, ConfigurableQueryPlannerService>();
 builder.Services.AddSingleton(new QueryExecutionService(connectionString));
 builder.Services.AddSingleton(new AuditLogService(connectionString));

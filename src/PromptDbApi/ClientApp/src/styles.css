@@ -251,6 +251,13 @@ textarea {
   margin-bottom: 16px;
 }
 
+.panel-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .panel-heading h1 {
   margin: 0;
   font-size: 20px;
@@ -469,6 +476,10 @@ code {
   background: var(--surface);
 }
 
+.priority-block {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
 .integration-heading {
   display: flex;
   justify-content: space-between;
@@ -507,6 +518,44 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.compact-secret-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  margin-top: 12px;
+}
+
+.device-login-box {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--surface-strong);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.device-login-box strong {
+  width: fit-content;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--surface-muted);
+  color: var(--text);
+  letter-spacing: 0;
+}
+
+.integration-warning {
+  margin-bottom: 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 42%, var(--border));
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  font-size: 13px;
 }
 
 .integration-note {
@@ -778,7 +827,8 @@ code {
 
   .panel-heading,
   .field-grid,
-  .answer-grid {
+  .answer-grid,
+  .compact-secret-form {
     grid-template-columns: 1fr;
     flex-direction: column;
     align-items: stretch;

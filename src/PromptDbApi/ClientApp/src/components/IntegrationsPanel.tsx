@@ -1,35 +1,69 @@
 import { useState, type FormEvent } from 'react';
-import type { OpenAiIntegrationStatus } from '../types';
+import type { CodexIntegrationStatus, CodexLoginStartResponse, OpenAiIntegrationStatus } from '../types';
 
 interface IntegrationsPanelProps {
-  status: OpenAiIntegrationStatus | null;
-  isSaving: boolean;
+  codexStatus: CodexIntegrationStatus | null;
+  codexLogin: CodexLoginStartResponse | null;
+  openAiStatus: OpenAiIntegrationStatus | null;
+  isSavingOpenAi: boolean;
+  isConnectingCodex: boolean;
+  onRefresh: () => void;
+  onStartCodexChatGptLogin: () => void;
+  onStartCodexDeviceCodeLogin: () => void;
+  onSaveCodexApiKey: (apiKey: string) => void;
+  onLogoutCodex: () => void;
   onSaveOpenAiKey: (apiKey: string) => void;
   onClearOpenAiKey: () => void;
 }
 
 export function IntegrationsPanel({
-  status,
-  isSaving,
+  codexStatus,
+  codexLogin,
+  openAiStatus,
+  isSavingOpenAi,
+  isConnectingCodex,
+  onRefresh,
+  onStartCodexChatGptLogin,
+  onStartCodexDeviceCodeLogin,
+  onSaveCodexApiKey,
+  onLogoutCodex,
   onSaveOpenAiKey,
   onClearOpenAiKey,
 }: IntegrationsPanelProps) {
-  const [apiKey, setApiKey] = useState('');
-  const canSave = apiKey.trim().length > 0 && !isSaving;
-  const sourceLabel = status?.source === 'tenant'
+  const [openAiApiKey, setOpenAiApiKey] = useState('');
+  const [codexApiKey, setCodexApiKey] = useState('');
+  const canSaveOpenAi = openAiApiKey.trim().length > 0 && !isSavingOpenAi;
+  const canSaveCodexApiKey = codexApiKey.trim().length > 0 && !isConnectingCodex;
+  const openAiSourceLabel = openAiStatus?.source === 'tenant'
     ? 'tenant key'
-    : status?.source === 'environment'
+    : openAiStatus?.source === 'environment'
       ? 'environment key'
       : 'not configured';
+  const codexSourceLabel = getCodexSourceLabel(codexStatus);
+  const activeProvider = codexStatus?.configured
+    ? codexSourceLabel
+    : openAiStatus?.configured
+      ? 'OpenAI API key'
+      : 'local deterministic planner';
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleOpenAiSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSave) {
+    if (!canSaveOpenAi) {
       return;
     }
 
-    onSaveOpenAiKey(apiKey.trim());
-    setApiKey('');
+    onSaveOpenAiKey(openAiApiKey.trim());
+    setOpenAiApiKey('');
+  }
+
+  function handleCodexApiKeySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canSaveCodexApiKey) {
+      return;
+    }
+
+    onSaveCodexApiKey(codexApiKey.trim());
+    setCodexApiKey('');
   }
 
   return (
@@ -37,22 +71,110 @@ export function IntegrationsPanel({
       <div className="panel-heading">
         <div>
           <h1 id="integrations-title">Integrations</h1>
-          <p>Planner provider keys</p>
+          <p>Planner authentication</p>
         </div>
-        <span className="mode-chip">{status?.configured ? 'Connected' : 'Not connected'}</span>
+        <div className="panel-heading-actions">
+          <span className="mode-chip">{activeProvider}</span>
+          <button type="button" className="btn btn-outline-secondary action-button" onClick={onRefresh}>
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="integration-grid">
+        <section className="integration-block priority-block" aria-labelledby="codex-title">
+          <div className="integration-heading">
+            <div>
+              <h2 id="codex-title">ChatGPT / Codex</h2>
+              <p>{codexSourceLabel} · {codexStatus?.planType ?? 'plan pending'}</p>
+            </div>
+            <span className="status-pill">{codexStatus?.configured ? 'Preferred' : codexStatus?.available ? 'Ready' : 'Unavailable'}</span>
+          </div>
+
+          {codexStatus?.error ? (
+            <div className="integration-warning">{codexStatus.error}</div>
+          ) : null}
+
+          <div className="integration-actions">
+            <button
+              type="button"
+              className="btn btn-primary action-button"
+              disabled={isConnectingCodex}
+              onClick={onStartCodexChatGptLogin}
+            >
+              {isConnectingCodex ? 'Connecting' : 'Connect ChatGPT'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary action-button"
+              disabled={isConnectingCodex}
+              onClick={onStartCodexDeviceCodeLogin}
+            >
+              Device code
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary action-button"
+              disabled={isConnectingCodex || !codexStatus?.configured}
+              onClick={onLogoutCodex}
+            >
+              Logout
+            </button>
+          </div>
+
+          {codexLogin ? (
+            <div className="device-login-box">
+              {codexLogin.authUrl ? (
+                <a href={codexLogin.authUrl} target="_blank" rel="noreferrer">Open ChatGPT login</a>
+              ) : null}
+              {codexLogin.verificationUrl ? (
+                <a href={codexLogin.verificationUrl} target="_blank" rel="noreferrer">
+                  {codexLogin.verificationUrl}
+                </a>
+              ) : null}
+              {codexLogin.userCode ? (
+                <strong>{codexLogin.userCode}</strong>
+              ) : null}
+            </div>
+          ) : null}
+
+          <form className="secret-form compact-secret-form" onSubmit={handleCodexApiKeySubmit}>
+            <label>
+              <span>Codex API key fallback</span>
+              <input
+                className="form-control"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={codexApiKey}
+                placeholder={codexStatus?.authMode === 'apiKey' ? 'Configured in Codex' : 'sk-...'}
+                onChange={(event) => setCodexApiKey(event.target.value)}
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-outline-secondary action-button"
+              disabled={!canSaveCodexApiKey}
+            >
+              Save to Codex
+            </button>
+          </form>
+
+          <div className="integration-note">
+            ChatGPT/Codex authentication takes precedence over standalone OpenAI API keys.
+          </div>
+        </section>
+
         <section className="integration-block" aria-labelledby="openai-title">
           <div className="integration-heading">
             <div>
               <h2 id="openai-title">OpenAI</h2>
-              <p>{status?.model ?? 'gpt-5.4-mini'} · {sourceLabel}</p>
+              <p>{openAiStatus?.model ?? 'gpt-5.4-mini'} · {openAiSourceLabel}</p>
             </div>
-            <span className="status-pill">{status?.authority ?? 'read_only_query_planning'}</span>
+            <span className="status-pill">{openAiStatus?.configured ? 'Fallback' : 'Optional'}</span>
           </div>
 
-          <form className="secret-form" onSubmit={handleSubmit}>
+          <form className="secret-form" onSubmit={handleOpenAiSubmit}>
             <label>
               <span>API key</span>
               <input
@@ -60,23 +182,23 @@ export function IntegrationsPanel({
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
-                value={apiKey}
-                placeholder={status?.configured ? 'Configured server-side' : 'sk-...'}
-                onChange={(event) => setApiKey(event.target.value)}
+                value={openAiApiKey}
+                placeholder={openAiStatus?.configured ? 'Configured server-side' : 'sk-...'}
+                onChange={(event) => setOpenAiApiKey(event.target.value)}
               />
             </label>
             <div className="integration-actions">
               <button
                 type="submit"
                 className="btn btn-primary action-button"
-                disabled={!canSave}
+                disabled={!canSaveOpenAi}
               >
-                {isSaving ? 'Saving' : 'Save key'}
+                {isSavingOpenAi ? 'Saving' : 'Save key'}
               </button>
               <button
                 type="button"
                 className="btn btn-outline-secondary action-button"
-                disabled={isSaving || !status?.configured || status.source === 'environment'}
+                disabled={isSavingOpenAi || !openAiStatus?.configured || openAiStatus.source === 'environment'}
                 onClick={onClearOpenAiKey}
               >
                 Clear key
@@ -91,4 +213,24 @@ export function IntegrationsPanel({
       </div>
     </section>
   );
+}
+
+function getCodexSourceLabel(status: CodexIntegrationStatus | null) {
+  if (!status) {
+    return 'checking';
+  }
+
+  if (!status.available) {
+    return 'unavailable';
+  }
+
+  if (status.source === 'chatgpt') {
+    return status.email ? `ChatGPT ${status.email}` : 'ChatGPT account';
+  }
+
+  if (status.source === 'apikey' || status.authMode === 'apiKey') {
+    return 'Codex API key';
+  }
+
+  return 'not configured';
 }

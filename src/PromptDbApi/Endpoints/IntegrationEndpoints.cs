@@ -12,6 +12,12 @@ public static class IntegrationEndpoints
         group.MapGet("/openai", GetOpenAiStatus);
         group.MapPost("/openai/api-key", SaveOpenAiApiKey);
         group.MapDelete("/openai/api-key", DeleteOpenAiApiKey);
+        group.MapGet("/codex", GetCodexStatus);
+        group.MapGet("/codex/rate-limits", GetCodexRateLimits);
+        group.MapPost("/codex/chatgpt/start", StartCodexChatGptLogin);
+        group.MapPost("/codex/chatgpt/device-code/start", StartCodexDeviceCodeLogin);
+        group.MapPost("/codex/api-key", SaveCodexApiKey);
+        group.MapPost("/codex/logout", LogoutCodex);
 
         return endpoints;
     }
@@ -45,6 +51,57 @@ public static class IntegrationEndpoints
         OpenAiApiKeyStore keyStore)
     {
         keyStore.ClearTenantKey(GetTenantId(request));
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> GetCodexStatus(
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        return Results.Ok(await codexIntegrationService.GetStatusAsync(cancellationToken));
+    }
+
+    private static async Task<IResult> GetCodexRateLimits(
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        return Results.Ok(await codexIntegrationService.GetRateLimitsAsync(cancellationToken));
+    }
+
+    private static async Task<IResult> StartCodexChatGptLogin(
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        return Results.Ok(await codexIntegrationService.StartChatGptLoginAsync(cancellationToken));
+    }
+
+    private static async Task<IResult> StartCodexDeviceCodeLogin(
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        return Results.Ok(await codexIntegrationService.StartDeviceCodeLoginAsync(cancellationToken));
+    }
+
+    private static async Task<IResult> SaveCodexApiKey(
+        SaveCodexApiKeyRequest body,
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Results.Ok(await codexIntegrationService.SaveApiKeyAsync(body.ApiKey, cancellationToken));
+        }
+        catch (ArgumentException exception)
+        {
+            return Results.BadRequest(new { error = exception.Message });
+        }
+    }
+
+    private static async Task<IResult> LogoutCodex(
+        ICodexIntegrationService codexIntegrationService,
+        CancellationToken cancellationToken)
+    {
+        await codexIntegrationService.LogoutAsync(cancellationToken);
         return Results.NoContent();
     }
 

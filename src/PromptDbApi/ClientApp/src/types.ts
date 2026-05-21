@@ -63,6 +63,25 @@ export interface OpenAiIntegrationStatus {
   authority: string;
 }
 
+export interface CodexIntegrationStatus {
+  provider: 'codex';
+  available: boolean;
+  configured: boolean;
+  source: 'chatgpt' | 'apikey' | 'none' | 'unavailable' | string;
+  authMode: 'chatgpt' | 'chatgptAuthTokens' | 'apiKey' | string | null;
+  email: string | null;
+  planType: string | null;
+  error: string | null;
+}
+
+export interface CodexLoginStartResponse {
+  type: 'chatgpt' | 'chatgptDeviceCode' | string;
+  loginId: string | null;
+  authUrl: string | null;
+  verificationUrl: string | null;
+  userCode: string | null;
+}
+
 export interface ActivityItem {
   id: string;
   kind: 'upload' | 'schema' | 'ask' | 'error' | 'system';

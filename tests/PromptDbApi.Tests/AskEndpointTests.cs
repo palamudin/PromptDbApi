@@ -5,8 +5,11 @@ using System.Text;
 using System.Text.Json;
 using Dapper;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using PromptDbApi.Models;
+using PromptDbApi.Services;
 
 namespace PromptDbApi.Tests;
 
@@ -25,7 +28,7 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
     [Fact]
     public async Task AskEndpointReturnsRowsSummaryAndSqlForImportedCsv()
     {
-        using var client = _factory.CreateClient();
+        using var client = CreateClientWithDisabledCodex();
         var datasetId = await UploadOrdersCsvAsync(client);
 
         using var askResponse = await client.PostAsJsonAsync(
@@ -54,7 +57,7 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
     [Fact]
     public async Task AskEndpointRejectsWriteIntent()
     {
-        using var client = _factory.CreateClient();
+        using var client = CreateClientWithDisabledCodex();
         var datasetId = await UploadOrdersCsvAsync(client);
 
         using var askResponse = await client.PostAsJsonAsync(
@@ -74,7 +77,7 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
     [Fact]
     public async Task AskEndpointReturnsSingleOldestShipmentValue()
     {
-        using var client = _factory.CreateClient();
+        using var client = CreateClientWithDisabledCodex();
         var datasetId = await UploadShipmentCsvAsync(client);
 
         using var askResponse = await client.PostAsJsonAsync(
@@ -129,5 +132,17 @@ public sealed class AskEndpointTests : IClassFixture<WebApplicationFactory<Progr
 
         return uploadJson.RootElement.GetProperty("datasetId").GetString()
             ?? throw new InvalidOperationException("Upload response did not include a dataset ID.");
+    }
+
+    private HttpClient CreateClientWithDisabledCodex()
+    {
+        return _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ICodexIntegrationService>();
+                services.AddSingleton<ICodexIntegrationService, DisabledCodexIntegrationService>();
+            });
+        }).CreateClient();
     }
 }

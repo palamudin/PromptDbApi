@@ -1,6 +1,8 @@
 import type {
   AskRequest,
   AskResponse,
+  CodexIntegrationStatus,
+  CodexLoginStartResponse,
   Dataset,
   OpenAiIntegrationStatus,
   PreviewRowsResponse,
@@ -75,6 +77,42 @@ export async function askDataset(datasetId: string, request: AskRequest): Promis
 
 export async function getOpenAiIntegrationStatus(): Promise<OpenAiIntegrationStatus> {
   return readJson<OpenAiIntegrationStatus>(await fetch('/api/integrations/openai'));
+}
+
+export async function getCodexIntegrationStatus(): Promise<CodexIntegrationStatus> {
+  return readJson<CodexIntegrationStatus>(await fetch('/api/integrations/codex'));
+}
+
+export async function startCodexChatGptLogin(): Promise<CodexLoginStartResponse> {
+  return readJson<CodexLoginStartResponse>(await fetch('/api/integrations/codex/chatgpt/start', {
+    method: 'POST',
+  }));
+}
+
+export async function startCodexDeviceCodeLogin(): Promise<CodexLoginStartResponse> {
+  return readJson<CodexLoginStartResponse>(await fetch('/api/integrations/codex/chatgpt/device-code/start', {
+    method: 'POST',
+  }));
+}
+
+export async function saveCodexApiKey(apiKey: string): Promise<CodexIntegrationStatus> {
+  return readJson<CodexIntegrationStatus>(await fetch('/api/integrations/codex/api-key', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ apiKey }),
+  }));
+}
+
+export async function logoutCodex(): Promise<void> {
+  const response = await fetch('/api/integrations/codex/logout', {
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    await readJson<unknown>(response);
+  }
 }
 
 export async function saveOpenAiApiKey(apiKey: string): Promise<OpenAiIntegrationStatus> {
