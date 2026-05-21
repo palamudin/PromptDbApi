@@ -55,6 +55,14 @@ export interface AskResponse {
   confidence: string;
 }
 
+export interface OpenAiIntegrationStatus {
+  provider: 'openai';
+  configured: boolean;
+  source: 'tenant' | 'environment' | 'none';
+  model: string;
+  authority: string;
+}
+
 export interface ActivityItem {
   id: string;
   kind: 'upload' | 'schema' | 'ask' | 'error' | 'system';

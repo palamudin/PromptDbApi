@@ -11,9 +11,16 @@ builder.Services.AddSingleton(new DatasetCatalogService(connectionString));
 builder.Services.AddSingleton(provider => new CsvDatasetImporter(
     connectionString,
     provider.GetRequiredService<DatasetCatalogService>()));
-builder.Services.AddSingleton<IQueryPlannerService, DeterministicPlannerService>();
+builder.Services.AddHttpClient<OpenAiPlannerService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.openai.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddSingleton<DeterministicPlannerService>();
+builder.Services.AddSingleton<IQueryPlannerService, ConfigurableQueryPlannerService>();
 builder.Services.AddSingleton(new QueryExecutionService(connectionString));
 builder.Services.AddSingleton(new AuditLogService(connectionString));
+builder.Services.AddSingleton<OpenAiApiKeyStore>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -29,6 +36,7 @@ app.UseStaticFiles();
 app.MapGet("/health", () => Results.Text("ok"));
 app.MapDatasetEndpoints();
 app.MapAskEndpoints();
+app.MapIntegrationEndpoints();
 app.MapFallbackToFile("index.html");
 
 app.Run();

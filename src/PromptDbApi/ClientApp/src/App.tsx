@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { askDataset, getDataset, getPreviewRows, uploadDataset } from './api';
-import type { ActivityItem, AskResponse, Dataset, PreviewRowsResponse } from './types';
+import {
+  askDataset,
+  deleteOpenAiApiKey,
+  getDataset,
+  getOpenAiIntegrationStatus,
+  getPreviewRows,
+  saveOpenAiApiKey,
+  uploadDataset,
+} from './api';
+import type { ActivityItem, AskResponse, Dataset, OpenAiIntegrationStatus, PreviewRowsResponse } from './types';
 import { ActivityPanel } from './components/ActivityPanel';
 import { AskPanel } from './components/AskPanel';
 import { DatasetPanel } from './components/DatasetPanel';
 import { Header } from './components/Header';
+import { IntegrationsPanel } from './components/IntegrationsPanel';
 import { Sidebar, type ActiveView } from './components/Sidebar';
 import { UploadPanel } from './components/UploadPanel';
 
@@ -14,12 +23,14 @@ export function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [preview, setPreview] = useState<PreviewRowsResponse | null>(null);
   const [askResponse, setAskResponse] = useState<AskResponse | null>(null);
+  const [openAiStatus, setOpenAiStatus] = useState<OpenAiIntegrationStatus | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([
     createActivity('system', 'Console ready. Upload a CSV to begin.'),
   ]);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
+  const [isSavingIntegration, setIsSavingIntegration] = useState(false);
 
   const selectedTable = dataset?.tables[0] ?? null;
   const workspaceTitle = useMemo(() => {
@@ -33,7 +44,7 @@ export function App() {
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
     const view = searchParams.get('view');
-    if (view === 'upload' || view === 'dataset' || view === 'ask' || view === 'activity') {
+    if (view === 'upload' || view === 'dataset' || view === 'ask' || view === 'integrations' || view === 'activity') {
       setActiveView(view);
     }
 
@@ -43,6 +54,10 @@ export function App() {
     }
 
     void loadDatasetById(datasetId, 'Loaded dataset from URL.', Boolean(view));
+  }, []);
+
+  useEffect(() => {
+    void refreshOpenAiStatus();
   }, []);
 
   async function handleUpload(file: File, datasetName: string) {
@@ -138,6 +153,45 @@ export function App() {
     }
   }
 
+  async function refreshOpenAiStatus() {
+    try {
+      const status = await getOpenAiIntegrationStatus();
+      setOpenAiStatus(status);
+    } catch (exception) {
+      handleError(exception, 'Integration status failed.');
+    }
+  }
+
+  async function handleSaveOpenAiKey(apiKey: string) {
+    setIsSavingIntegration(true);
+    setError(null);
+
+    try {
+      const status = await saveOpenAiApiKey(apiKey);
+      setOpenAiStatus(status);
+      addActivity('system', 'OpenAI planner key configured.');
+    } catch (exception) {
+      handleError(exception, 'OpenAI key save failed.');
+    } finally {
+      setIsSavingIntegration(false);
+    }
+  }
+
+  async function handleClearOpenAiKey() {
+    setIsSavingIntegration(true);
+    setError(null);
+
+    try {
+      await deleteOpenAiApiKey();
+      await refreshOpenAiStatus();
+      addActivity('system', 'OpenAI planner key cleared.');
+    } catch (exception) {
+      handleError(exception, 'OpenAI key clear failed.');
+    } finally {
+      setIsSavingIntegration(false);
+    }
+  }
+
   function handleError(exception: unknown, fallback: string) {
     const message = exception instanceof Error ? exception.message : fallback;
     setError(message);
@@ -174,6 +228,14 @@ export function App() {
           <div hidden={activeView !== 'ask'}>
             <AskPanel dataset={dataset} isAsking={isAsking} response={askResponse} onAsk={handleAsk} />
           </div>
+          <div hidden={activeView !== 'integrations'}>
+            <IntegrationsPanel
+              status={openAiStatus}
+              isSaving={isSavingIntegration}
+              onSaveOpenAiKey={handleSaveOpenAiKey}
+              onClearOpenAiKey={handleClearOpenAiKey}
+            />
+          </div>
           <div hidden={activeView !== 'activity'}>
             <ActivityPanel items={activity} />
           </div>
@@ -194,6 +256,10 @@ export function App() {
           <div className="rail-section">
             <span className="rail-label">Mode</span>
             <strong>Read-only</strong>
+          </div>
+          <div className="rail-section">
+            <span className="rail-label">Planner</span>
+            <strong>{openAiStatus?.configured ? 'OpenAI' : 'Local'}</strong>
           </div>
         </aside>
       </div>

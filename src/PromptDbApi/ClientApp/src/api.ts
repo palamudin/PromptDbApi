@@ -1,4 +1,11 @@
-import type { AskRequest, AskResponse, Dataset, PreviewRowsResponse, UploadResponse } from './types';
+import type {
+  AskRequest,
+  AskResponse,
+  Dataset,
+  OpenAiIntegrationStatus,
+  PreviewRowsResponse,
+  UploadResponse,
+} from './types';
 
 async function readJson<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -64,4 +71,28 @@ export async function askDataset(datasetId: string, request: AskRequest): Promis
     },
     body: JSON.stringify(request),
   }));
+}
+
+export async function getOpenAiIntegrationStatus(): Promise<OpenAiIntegrationStatus> {
+  return readJson<OpenAiIntegrationStatus>(await fetch('/api/integrations/openai'));
+}
+
+export async function saveOpenAiApiKey(apiKey: string): Promise<OpenAiIntegrationStatus> {
+  return readJson<OpenAiIntegrationStatus>(await fetch('/api/integrations/openai/api-key', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ apiKey }),
+  }));
+}
+
+export async function deleteOpenAiApiKey(): Promise<void> {
+  const response = await fetch('/api/integrations/openai/api-key', {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    await readJson<unknown>(response);
+  }
 }

@@ -49,6 +49,18 @@ export function ActivityIcon(props: IconProps) {
   );
 }
 
+export function IntegrationIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M8 12h8" />
+      <path d="M7 7h.01" />
+      <path d="M17 17h.01" />
+      <path d="M9 7h4a5 5 0 0 1 5 5v0" />
+      <path d="M15 17h-4a5 5 0 0 1-5-5v0" />
+    </IconBase>
+  );
+}
+
 export function CollapseIcon(props: IconProps) {
   return (
     <IconBase {...props}>
