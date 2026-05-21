@@ -80,12 +80,6 @@ export function AskPanel({ dataset, isAsking, response, onAsk }: AskPanelProps) 
         </div>
       </div>
 
-      {response && response.warnings.length > 0 ? (
-        <div className="alert alert-warning compact-alert">
-          {response.warnings.join(' ')}
-        </div>
-      ) : null}
-
       <div className="subsection-heading">
         <h2>Rows</h2>
         <span>{response?.rows.length ?? 0} returned rows</span>

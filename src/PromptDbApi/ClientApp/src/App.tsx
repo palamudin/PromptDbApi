@@ -10,6 +10,7 @@ import {
 } from './api';
 import type { ActivityItem, AskResponse, Dataset, OpenAiIntegrationStatus, PreviewRowsResponse } from './types';
 import { ActivityPanel } from './components/ActivityPanel';
+import { AlertModal, type AlertKind } from './components/AlertModal';
 import { AskPanel } from './components/AskPanel';
 import { DatasetPanel } from './components/DatasetPanel';
 import { Header } from './components/Header';
@@ -27,10 +28,10 @@ export function App() {
   const [activity, setActivity] = useState<ActivityItem[]>([
     createActivity('system', 'Console ready. Upload a CSV to begin.'),
   ]);
-  const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const [isSavingIntegration, setIsSavingIntegration] = useState(false);
+  const [alert, setAlert] = useState<{ kind: AlertKind; title: string; message: string } | null>(null);
 
   const selectedTable = dataset?.tables[0] ?? null;
   const workspaceTitle = useMemo(() => {
@@ -62,7 +63,6 @@ export function App() {
 
   async function handleUpload(file: File, datasetName: string) {
     setIsUploading(true);
-    setError(null);
 
     try {
       addActivity('upload', `Import started for ${file.name}.`);
@@ -88,7 +88,6 @@ export function App() {
   }
 
   async function loadDatasetById(datasetId: string, activityMessage: string, preserveView = false) {
-    setError(null);
     try {
       const loadedDataset = await getDataset(datasetId);
       setDataset(loadedDataset);
@@ -114,7 +113,6 @@ export function App() {
       return;
     }
 
-    setError(null);
     try {
       const rows = await getPreviewRows(dataset.id, selectedTable.id, 50);
       setPreview(rows);
@@ -135,7 +133,6 @@ export function App() {
     }
 
     setIsAsking(true);
-    setError(null);
 
     try {
       const response = await askDataset(dataset.id, {
@@ -146,6 +143,9 @@ export function App() {
       });
       setAskResponse(response);
       addActivity('ask', `Prompt returned ${response.rows.length} row(s).`);
+      if (response.warnings.length > 0) {
+        showAlert('warning', 'Planner warning', response.warnings.join(' '));
+      }
     } catch (exception) {
       handleError(exception, 'Ask failed.');
     } finally {
@@ -164,7 +164,6 @@ export function App() {
 
   async function handleSaveOpenAiKey(apiKey: string) {
     setIsSavingIntegration(true);
-    setError(null);
 
     try {
       const status = await saveOpenAiApiKey(apiKey);
@@ -179,7 +178,6 @@ export function App() {
 
   async function handleClearOpenAiKey() {
     setIsSavingIntegration(true);
-    setError(null);
 
     try {
       await deleteOpenAiApiKey();
@@ -194,8 +192,12 @@ export function App() {
 
   function handleError(exception: unknown, fallback: string) {
     const message = exception instanceof Error ? exception.message : fallback;
-    setError(message);
+    showAlert('danger', 'Action failed', message);
     addActivity('error', message);
+  }
+
+  function showAlert(kind: AlertKind, title: string, message: string) {
+    setAlert({ kind, title, message });
   }
 
   function addActivity(kind: ActivityItem['kind'], message: string) {
@@ -204,6 +206,14 @@ export function App() {
 
   return (
     <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      {alert ? (
+        <AlertModal
+          kind={alert.kind}
+          title={alert.title}
+          message={alert.message}
+          onClose={() => setAlert(null)}
+        />
+      ) : null}
       <Header datasetName={workspaceTitle} />
       <div className="app-body">
         <Sidebar
@@ -213,12 +223,6 @@ export function App() {
           onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
         />
         <main className="workspace">
-          {error ? (
-            <div className="alert alert-danger compact-alert" role="alert">
-              {error}
-            </div>
-          ) : null}
-
           <div hidden={activeView !== 'upload'}>
             <UploadPanel isUploading={isUploading} onUpload={handleUpload} />
           </div>

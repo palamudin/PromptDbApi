@@ -6,5 +6,5 @@ public sealed record QueryPlan(
     string Operation,
     string Sql,
     string Risk,
-    bool RequiresWrite);
-
+    bool RequiresWrite,
+    IReadOnlyList<string>? Warnings = null);

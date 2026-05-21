@@ -38,7 +38,13 @@ public sealed class ConfigurableQueryPlannerService : IQueryPlannerService
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogWarning(exception, "OpenAI planner failed; falling back to deterministic planner.");
-            return await _deterministicPlannerService.CreatePlanAsync(dataset, request, cancellationToken);
+            var fallbackPlan = await _deterministicPlannerService.CreatePlanAsync(dataset, request, cancellationToken);
+            var warnings = new List<string>(fallbackPlan.Warnings ?? [])
+            {
+                "OpenAI planner failed; local deterministic planner was used instead."
+            };
+
+            return fallbackPlan with { Warnings = warnings };
         }
     }
 }

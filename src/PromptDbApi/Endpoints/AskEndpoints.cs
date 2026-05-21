@@ -107,7 +107,7 @@ public static class AskEndpoints
             Summarize(rows),
             request.ReturnSql ? plan.Sql : null,
             rows,
-            [],
+            plan.Warnings ?? [],
             "medium"));
     }
 

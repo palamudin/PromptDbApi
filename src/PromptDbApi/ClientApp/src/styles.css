@@ -533,14 +533,6 @@ code {
   font-size: 12px;
 }
 
-.compact-alert {
-  max-width: 1120px;
-  margin: 0 0 12px;
-  border-radius: 7px;
-  padding: 10px 12px;
-  font-size: 13px;
-}
-
 .empty-state {
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -548,6 +540,71 @@ code {
   color: var(--muted);
   background: var(--surface);
   font-size: 13px;
+}
+
+.alert-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(0 0 0 / 52%);
+}
+
+.alert-modal {
+  width: min(100%, 440px);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+}
+
+.alert-modal.is-danger {
+  border-color: color-mix(in srgb, var(--danger) 48%, var(--border-strong));
+}
+
+.alert-modal.is-warning {
+  border-color: color-mix(in srgb, var(--warning) 52%, var(--border-strong));
+}
+
+.alert-modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.alert-modal-heading h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 760;
+}
+
+.alert-modal-close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--surface);
+  line-height: 1;
+}
+
+.alert-modal p {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.alert-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
 }
 
 .status-rail {
